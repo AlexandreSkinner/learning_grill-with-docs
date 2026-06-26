@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 3 — Anatomia de um PRD</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── PRD annotated example ─── */
+    .prd-shell {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+      font-size: 0.88rem;
+    }
+    .prd-titlebar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .gh-dot { width: 12px; height: 12px; border-radius: 50%; background: #2ea44f; }
+    .prd-body { padding: 1.25rem 1.5rem; line-height: 1.65; }
+    .prd-section {
+      margin-bottom: 1.5rem;
+      position: relative;
+      cursor: pointer;
+    }
+    .prd-section-head {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      border: 1px solid;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .section-tag.required { color: var(--accent); border-color: var(--accent); }
+    .section-tag.required:hover { background: var(--accent-light); }
+    .section-tag.design { color: #7c3aed; border-color: #7c3aed; }
+    .section-tag.design:hover { background: #ede9fe; }
+    .section-tag.scope { color: #d97706; border-color: #d97706; }
+    .section-tag.scope:hover { background: #fef3c7; }
+
+    .annotation {
+      display: none;
+      margin-top: 0.6rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .annotation.required { background: var(--accent-light); border-left: 3px solid var(--accent); }
+    .annotation.design   { background: #ede9fe; border-left: 3px solid #7c3aed; }
+    .annotation.scope    { background: #fef3c7; border-left: 3px solid #d97706; }
+    .annotation.show     { display: block; }
+
+    .prd-code {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      color: #374151;
+      white-space: pre-wrap;
+      background: #f9fafb;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+    }
+
+    /* ─── Deep vs shallow modules ─── */
+    .module-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .module-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .module-card-head {
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .module-card-head.good { background: #dcfce7; color: #166534; }
+    .module-card-head.bad  { background: #fee2e2; color: #991b1b; }
+    .module-card-body {
+      padding: 0.75rem 0.9rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.6;
+    }
+
+    /* ─── Seam diagram ─── */
+    .seam-diagram {
+      margin: 1.5rem 0;
+      padding: 1.25rem;
+      background: var(--code-bg);
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      line-height: 1.9;
+      text-align: center;
+    }
+    .seam-layer {
+      padding: 0.35rem 1rem;
+      border-radius: 4px;
+      display: inline-block;
+      margin: 0.15rem auto;
+    }
+    .seam-layer.ui      { background: #e0e7ff; color: #3730a3; }
+    .seam-layer.service { background: #dcfce7; color: #166534; border: 2px solid #16a34a; }
+    .seam-layer.db      { background: #fef9c3; color: #854d0e; }
+    .seam-arrow { color: var(--muted); display: block; }
+    .seam-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.72rem;
+      color: #16a34a;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    /* ─── Checklist ─── */
+    .checklist { list-style: none; margin: 1rem 0; }
+    .checklist li {
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      cursor: pointer;
+    }
+    .checklist li:last-child { border-bottom: none; }
+    .check-box {
+      width: 18px; height: 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .checklist li.done .check-box {
+      background: var(--success); border-color: var(--success); color: white;
+    }
+
+    @media (max-width: 540px) {
+      .module-compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 03 · O PRD</span>
+    <h1>Anatomia de um PRD</h1>
+    <p class="lesson-subtitle">O que o <code>/to-prd</code> gera, seção por seção — e como ler um PRD para saber se o grilling foi completo.</p>
+  </header>
+
+  <!-- ─── TWO VARIANTS ─── -->
+  <h2>Dois Caminhos para o PRD</h2>
+
+  <p>Existem duas skills que geram PRDs. A escolha depende de <em>onde você está</em> no processo:</p>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0;">
+    <div style="border: 1.5px solid var(--border); border-radius: 8px; padding: 1rem;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.9rem;"><code>/to-prd</code></strong>
+      <p style="font-size: 0.88rem; margin-top: 0.5rem; margin-bottom: 0;">Usa o contexto <em>da conversa atual</em>. Sem novas perguntas. Sintetiza o que o <code>/grill</code> já resolveu e publica como issue.</p>
+    </div>
+    <div style="border: 1.5px solid var(--accent); border-radius: 8px; padding: 1rem; background: var(--accent-light);">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.9rem;"><code>/write-a-prd</code></strong>
+      <p style="font-size: 0.88rem; margin-top: 0.5rem; margin-bottom: 0;">Conduz a entrevista <em>e</em> gera o PRD em uma única skill. Inclui o grilling internamente. Use quando quiser um atalho do zero ao PRD.</p>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Regra do processo</div>
+    <p>No workflow completo, você usa <code>/grill-with-docs</code> primeiro, <em>depois</em> <code>/to-prd</code>. As duas skills juntas são mais poderosas do que <code>/write-a-prd</code> sozinha — o grilling separado captura mais edge cases.</p>
+  </div>
+
+  <!-- ─── PRD ANNOTATED ─── -->
+  <h2>O PRD por Dentro — Clique para Entender Cada Seção</h2>
+
+  <p>Um PRD gerado pelo agente sempre vira uma issue no GitHub. Clique em cada etiqueta colorida para ver por que aquela seção existe.</p>
+
+  <div class="prd-shell">
+    <div class="prd-titlebar">
+      <div class="gh-dot"></div>
+      <span>Issue #47 · <strong>PRD: Sistema de Notificações (BullMQ, async)</strong></span>
+      <span style="margin-left: auto;">ready-for-agent</span>
+    </div>
+    <div class="prd-body">
+
+      <div class="prd-section" id="sec-problem">
+        <div class="prd-section-head">
+          Problem Statement
+          <span class="section-tag required" onclick="toggle('sec-problem','required')">Obrigatória</span>
+        </div>
+        <div class="prd-code">O app não tem mecanismo para comunicar eventos assíncronos ao usuário
+(ex: export concluído, pagamento aprovado). Usuários precisam recarregar
+a página manualmente para ver resultados, gerando suporte desnecessário.</div>
+        <div class="annotation required" id="ann-problem">
+          <strong>Por que existe:</strong> Ancora o PRD em dor real, não em feature desejada. Se você não consegue articular o problema em uma frase clara, o grilling não terminou.
+        </div>
+      </div>
+
+      <div class="prd-section" id="sec-solution">
+        <div class="prd-section-head">
+          Solution
+          <span class="section-tag required" onclick="toggle('sec-solution','required')">Obrigatória</span>
+        </div>
+        <div class="prd-code">Adicionar um serviço de notificações assíncronas usando a fila BullMQ já
+existente. Notificações são enfileiradas por eventos do sistema e entregues
+via polling SSE no frontend. Canais: in-app e email (SendGrid existente).</div>
+        <div class="annotation required" id="ann-solution">
+          <strong>Por que existe:</strong> Descreve a <em>abordagem</em>, não o código. Note: menciona tecnologias já existentes (BullMQ, SendGrid) — o agente leu o codebase durante o grilling e evitou propor infraestrutura nova desnecessariamente.
+        </div>
+      </div>
+
+      <div class="prd-section" id="sec-stories">
+        <div class="prd-section-head">
+          User Stories
+          <span class="section-tag required" onclick="toggle('sec-stories','required')">Obrigatória</span>
+        </div>
+        <div class="prd-code">1. Como usuário, quero receber notificação in-app quando um export terminar,
+   para não precisar recarregar a página.
+2. Como usuário, quero poder marcar notificações como lidas individualmente.
+3. Como usuário, quero receber email quando uma notificação crítica chegar
+   e eu não estiver online.
+4. Como admin, quero ver métricas de entrega de notificações no painel.</div>
+        <div class="annotation required" id="ann-stories">
+          <strong>Por que existe:</strong> User stories são <em>exaustivas</em> — não apenas as óbvias. O agente gera todas, incluindo as que você não pensou. Elas definem o escopo real e depois se tornam os critérios de aceitação do <code>/tdd</code>.
+        </div>
+      </div>
+
+      <div class="prd-section" id="sec-impl">
+        <div class="prd-section-head">
+          Implementation Decisions
+          <span class="section-tag design" onclick="toggle('sec-impl','design')">Design</span>
+        </div>
+        <div class="prd-code">Módulos:
+- NotificationService: enfileira e consulta notificações (interface simples,
+  testável em isolamento — deep module)
+- NotificationWorker: processa fila BullMQ, delega entrega por canal
+- SSEController: endpoint de polling para o frontend
+
+Decisões arquiteturais:
+- Não criar nova fila; usar worker dedicado na BullMQ existente
+- Schema: tabela `notifications` com campos [id, user_id, type, read_at, payload]
+- API contract: GET /notifications retorna paginado; PATCH /notifications/:id/read
+
+ADR referenciado: ADR-007 (uso de SSE em vez de WebSocket para eventos unidirecionais)</div>
+        <div class="annotation design" id="ann-impl">
+          <strong>Por que existe:</strong> Define <em>o que</em> será construído, sem código. Repare nos "deep modules" — <code>NotificationService</code> esconde complexidade atrás de uma interface simples. Sem file paths, sem implementação — isso é intencional: o agente decide o como durante o <code>/tdd</code>.
+        </div>
+      </div>
+
+      <div class="prd-section" id="sec-testing">
+        <div class="prd-section-head">
+          Testing Decisions
+          <span class="section-tag design" onclick="toggle('sec-testing','design')">Design</span>
+        </div>
+        <div class="prd-code">Seam de teste: NotificationService (interface pública)
+- Testar enfileiramento, consulta e marcação como lido via interface do serviço
+- Não mockar BullMQ; usar instância real em testes de integração
+- Prior art: padrão de teste existente em PaymentService (src/services/payment)
+
+Um seam por feature. UI não é testada diretamente — cobertura via service.</div>
+        <div class="annotation design" id="ann-testing">
+          <strong>Por que existe:</strong> Define <em>onde</em> testar antes de escrever qualquer teste. O "seam" é o ponto de costura entre o que você controla e o que você não controla. O agente prefere o seam mais alto possível — aqui, o serviço, não o worker ou o controlador.
+        </div>
+      </div>
+
+      <div class="prd-section" id="sec-scope">
+        <div class="prd-section-head">
+          Out of Scope
+          <span class="section-tag scope" onclick="toggle('sec-scope','scope')">Fronteiras</span>
+        </div>
+        <div class="prd-code">- Notificações push (mobile) — próximo ciclo
+- Preferências de notificação por usuário — PRD separado
+- Internacionalização do conteúdo das notificações
+- Agrupamento de notificações similares</div>
+        <div class="annotation scope" id="ann-scope">
+          <strong>Por que existe:</strong> Tão importante quanto o que está <em>dentro</em>. Sem essa seção, o agente vai implementar coisas que parecem óbvias mas não foram decididas. O "Out of Scope" é a proteção contra scope creep silencioso durante o <code>/tdd</code>.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── DEEP MODULES ─── -->
+  <h2>Deep Modules: o Princípio de Design do PRD</h2>
+
+  <p>O agente prioriza <strong>deep modules</strong> ao esboçar a arquitetura. Um deep module encapsula muita funcionalidade atrás de uma interface simples que raramente muda.</p>
+
+  <div class="module-compare">
+    <div class="module-card">
+      <div class="module-card-head bad">Shallow Module — evitar</div>
+      <div class="module-card-body">// Interface expõe o detalhe
+enqueueNotification(jobId, queueName,
+  priority, retries, payload, userId)
+
+// Qualquer mudança na fila
+// quebra quem usa esse módulo</div>
+    </div>
+    <div class="module-card">
+      <div class="module-card-head good">Deep Module — preferir</div>
+      <div class="module-card-body">// Interface esconde o detalhe
+notificationService.send(userId, event)
+
+// Mudanças internas (fila, retry,
+// canal) não afetam quem usa</div>
+    </div>
+  </div>
+
+  <p>Módulos profundos são mais fáceis de testar porque têm um único ponto de entrada. O agente procura ativamente criar deep modules no PRD, especialmente onde a lógica interna é complexa.</p>
+
+  <!-- ─── TEST SEAMS ─── -->
+  <h2>Test Seams: Onde o PRD Define que Testar</h2>
+
+  <p>Um <strong>seam de teste</strong> é o ponto de costura onde você injeta observabilidade — onde o teste pode verificar comportamento sem acoplar à implementação interna.</p>
+
+  <p>O princípio do Matt Pocock: <em>prefira o seam mais alto possível, e idealmente use apenas um.</em></p>
+
+  <div class="seam-diagram">
+    <div>
+      <div class="seam-layer ui">UI / Controller</div>
+      <div class="seam-arrow">↓</div>
+      <div class="seam-layer service">Service (NotificationService)</div>
+      <div class="seam-label">← seam aqui</div>
+      <div class="seam-arrow">↓</div>
+      <div class="seam-layer db">BullMQ / Database</div>
+    </div>
+  </div>
+
+  <p>Testar na camada de serviço significa que você cobre tanto a UI quanto a infra <em>sem depender diretamente de nenhuma</em>. A UI pode mudar, a fila pode mudar — o teste continua válido.</p>
+
+  <!-- ─── READING A PRD ─── -->
+  <h2>Como Ler um PRD para Validar se o Grilling Foi Completo</h2>
+
+  <p>Antes de passar para o <code>/to-issues</code>, use este checklist. Clique para marcar cada item:</p>
+
+  <ul class="checklist" id="checklist">
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>O <strong>Problem Statement</strong> descreve dor do usuário, não uma feature</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>A <strong>Solution</strong> menciona apenas tecnologias já existentes no projeto (sem nova infra gratuita)</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>As <strong>User Stories</strong> incluem casos não-óbvios (admin, estados de erro, usuário offline)</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>As <strong>Implementation Decisions</strong> não contêm file paths nem código — apenas interfaces e decisões</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>Há exatamente <strong>um seam de teste</strong> identificado (não zero, não três)</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>O <strong>Out of Scope</strong> lista pelo menos uma coisa que pareceria óbvia de incluir</span>
+    </li>
+    <li onclick="this.classList.toggle('done'); updateCheck(this)">
+      <div class="check-box"></div>
+      <span>O vocabulário usado no PRD é consistente com o <strong>CONTEXT.md</strong> / glossário do projeto</span>
+    </li>
+  </ul>
+  <div id="checklist-score" style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem;"></div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Sem reler o conteúdo. Esforce-se para lembrar — esse esforço é o que grava.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. Por que o PRD não deve conter file paths ou trechos de código?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. GitHub issues suportam markdown e código normalmente.">
+          GitHub issues não renderizam código corretamente em PRDs
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O PRD define o quê e por quê. O como (file paths, código) é decidido durante o /tdd, quando o agente já conhece o contexto de execução de cada issue.">
+          O como é responsabilidade do /tdd — o PRD define o quê, não o como
+        </button>
+        <button class="option"
+          data-wrong="Não. O agente lê o codebase durante o PRD — ele conhece os file paths.">
+          O agente não tem acesso ao codebase durante a geração do PRD
+        </button>
+        <button class="option"
+          data-wrong="Não. File paths mudam, mas isso não é a razão principal — é sobre separação de responsabilidades.">
+          File paths mudam com frequência e invalidariam o PRD rapidamente
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">2. O que é um "deep module" no contexto do PRD?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Deep module é sobre interface simples / implementação complexa — não sobre linhas de código.">
+          Um módulo com mais de 500 linhas de código e alta cobertura de testes
+        </button>
+        <button class="option"
+          data-wrong="Não. Deep module é um padrão de design de interface — não um módulo de banco de dados.">
+          Um módulo que acessa diretamente o banco de dados sem passar por serviços
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Deep module: muita funcionalidade interna, interface externa simples e estável. Isso facilita testes e isola mudanças internas.">
+          Módulo com interface pública simples que esconde complexidade interna e raramente muda
+        </button>
+        <button class="option"
+          data-wrong="Não. É o oposto: deep module tem interface pequena, implementação grande.">
+          Módulo com muitas funções públicas que expõem toda a implementação interna
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. O agente define <em>um</em> seam de teste por feature. Por que não dois ou três?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! Múltiplos seams criam acoplamento: se a implementação interna muda, testes em camadas diferentes quebram por razões diferentes. Um seam alto cobre tudo abaixo sem acoplar.">
+          Múltiplos seams acoplam os testes à implementação interna — um seam alto cobre todas as camadas abaixo
+        </button>
+        <button class="option"
+          data-wrong="Não. Testes de integração levam mais tempo, mas mais seams significa mais overhead de manutenção — não de tempo de execução necessariamente.">
+          Mais de um seam tornaria os testes de integração muito lentos para o CI
+        </button>
+        <button class="option"
+          data-wrong="Não. Cobertura é uma métrica, não o objetivo. O objetivo é comportamento verificável, não números.">
+          Um seam já gera 100% de cobertura de código na maioria dos casos
+        </button>
+        <button class="option"
+          data-wrong="Não. O /tdd usa os seams definidos no PRD, mas a razão para um seam não é sobre complexidade do /tdd.">
+          O /tdd só consegue operar com um único seam por execução
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Qual a diferença entre usar <code>/to-prd</code> e <code>/write-a-prd</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Ambas publicam no issue tracker — não é essa a diferença.">
+          /to-prd publica no GitHub; /write-a-prd salva localmente como arquivo
+        </button>
+        <button class="option"
+          data-wrong="Não. As seções do PRD são as mesmas nas duas skills.">
+          /write-a-prd gera seções extras (ADRs inline) que /to-prd não gera
+        </button>
+        <button class="option"
+          data-wrong="Não. /write-a-prd inclui o grilling internamente — mas não é mais rápida.">
+          /to-prd é mais lento porque requer confirmação humana em cada seção
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! /to-prd sintetiza a conversa existente sem novas perguntas. /write-a-prd conduz entrevista + gera PRD numa skill. No processo completo, use /grill-with-docs + /to-prd.">
+          /to-prd sintetiza conversa existente; /write-a-prd conduz entrevista e gera PRD em uma skill
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária:</strong>
+      <a href="https://www.aihero.dev/skills-to-prd" target="_blank">aihero.dev — to-prd skill</a>
+      ·
+      <a href="https://deepwiki.com/mattpocock/skills/3.1-writing-product-requirement-documents" target="_blank">DeepWiki — PRD internals</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0002-como-o-grill-funciona.html">← Lição 2: Como o /grill funciona</a>
+      · Lição 4: /to-issues e vertical slices →
+    </p>
+    <div class="teacher-nudge">
+      Quer praticar ler um PRD real? Cole um trecho de um PRD ou descreva uma feature e o agente gera um PRD de exemplo para você analisar com o checklist acima.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// Annotation toggles
+function toggle(sectionId, cls) {
+  const ann = document.getElementById('ann-' + sectionId.replace('sec-', ''));
+  if (ann) ann.classList.toggle('show');
+}
+
+// Checklist counter
+function updateCheck(el) {
+  const items = document.querySelectorAll('#checklist li');
+  const done  = document.querySelectorAll('#checklist li.done').length;
+  const score = document.getElementById('checklist-score');
+  if (done === 0) {
+    score.textContent = '';
+  } else if (done === items.length) {
+    score.textContent = `✓ ${done}/${items.length} — PRD validado. Pronto para o /to-issues.`;
+    score.style.color = 'var(--success)';
+  } else {
+    score.textContent = `${done}/${items.length} verificados`;
+  }
+  const box = el.querySelector('.check-box');
+  if (box) box.textContent = el.classList.contains('done') ? '✓' : '';
+}
+</script>
+</body>
+</html>

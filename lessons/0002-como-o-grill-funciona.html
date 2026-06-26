@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 2 — Como o /grill Funciona por Dentro</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Simulator styles ─── */
+    .sim-wrapper {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .sim-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.6rem 1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .sim-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .sim-dot.red { background: #f38ba8; }
+    .sim-dot.yellow { background: #f9e2af; }
+    .sim-dot.green { background: #a6e3a1; }
+    .sim-body {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 1.25rem 1.25rem 0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      min-height: 120px;
+    }
+    .sim-line { margin-bottom: 0.4rem; }
+    .sim-line.agent  { color: #89b4fa; }
+    .sim-line.user   { color: #a6e3a1; }
+    .sim-line.system { color: #6c7086; font-style: italic; }
+    .sim-input-row {
+      display: flex;
+      align-items: center;
+      padding: 0.75rem 1.25rem 1rem;
+      background: #1e1e2e;
+      border-top: 1px solid #313244;
+      gap: 0.5rem;
+    }
+    .sim-prompt-char { color: #89b4fa; font-family: 'SF Mono', monospace; }
+    .sim-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #cdd6f4;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.83rem;
+      outline: none;
+    }
+    .sim-send {
+      background: #89b4fa;
+      color: #1e1e2e;
+      border: none;
+      padding: 0.3rem 0.8rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .sim-send:hover { background: #b4befe; }
+
+    .decision-tree {
+      margin: 1.5rem 0;
+      padding: 1rem 1.25rem;
+      background: var(--code-bg);
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+      line-height: 1.8;
+    }
+    .dt-resolved { color: var(--success); }
+    .dt-pending  { color: #d97706; }
+    .dt-node { color: var(--accent); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .skill-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .skill-card h3 { font-size: 1rem; margin-top: 0; }
+    .skill-card ul { margin-left: 1.2rem; font-size: 0.9rem; }
+    .skill-card.highlight { border-color: var(--accent); background: var(--accent-light); }
+
+    @media (max-width: 540px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 02 · O Grill</span>
+    <h1>Como o <code>/grill</code> Funciona por Dentro</h1>
+    <p class="lesson-subtitle">A anatomia da interrogação — o que o agente pergunta, como responder, e o que você ganha no final.</p>
+  </header>
+
+  <!-- ─── TWO VARIANTS ─── -->
+  <h2>Duas Variantes: Escolha a Certa</h2>
+
+  <p>Existem duas versões da skill de grilling. A escolha depende do estágio do projeto:</p>
+
+  <div class="two-col">
+    <div class="skill-card">
+      <h3><code>/grill-me</code></h3>
+      <ul>
+        <li>Interroga o plano ou design</li>
+        <li>Explora o codebase para embasar perguntas</li>
+        <li>Output: ambiguidades resolvidas</li>
+        <li><strong>Quando usar:</strong> ideia nova, feature isolada, discussão rápida</li>
+      </ul>
+    </div>
+    <div class="skill-card highlight">
+      <h3><code>/grill-with-docs</code></h3>
+      <ul>
+        <li>Tudo do <code>/grill-me</code>, mais:</li>
+        <li>Atualiza o modelo de domínio (<code>CONTEXT.md</code>)</li>
+        <li>Cria ADRs para decisões difíceis de reverter</li>
+        <li><strong>Quando usar:</strong> decisões arquiteturais, mudanças com impacto no time</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Regra prática</div>
+    <p>Se a decisão vai <strong>afetar como o time trabalha</strong> ou é <strong>difícil de reverter</strong>, use <code>/grill-with-docs</code>. Para exploração rápida, <code>/grill-me</code> basta.</p>
+  </div>
+
+  <!-- ─── THE MECHANISM ─── -->
+  <h2>O Mecanismo: A Árvore de Decisão</h2>
+
+  <p>O agente não faz todas as perguntas de uma vez. Ele percorre a árvore de decisão <strong>uma pergunta por vez</strong>, resolvendo dependências sequencialmente antes de avançar para o próximo galho.</p>
+
+  <p>Isso é crítico: cada resposta sua desbloqueio novas perguntas. O agente está construindo um grafo de decisões, não lendo um checklist.</p>
+
+  <div class="decision-tree">
+    <span class="dt-node">Ideia: "sistema de notificações"</span><br>
+    ├── <span class="dt-resolved">✓</span> Notificações em tempo real ou assíncronas? → <em>assíncronas</em><br>
+    │   ├── <span class="dt-resolved">✓</span> Queue existente no projeto? → <em>sim, BullMQ</em><br>
+    │   │   ├── <span class="dt-pending">?</span> Retry policy em caso de falha? <em>← pergunta atual</em><br>
+    │   │   └── <span class="dt-pending">?</span> Dead letter queue necessária?<br>
+    │   └── <span class="dt-pending">?</span> Priorização entre tipos de notificação?<br>
+    └── <span class="dt-pending">?</span> Canais: email, push, in-app — quais?
+  </div>
+
+  <p>Se a resposta <strong>já está no codebase</strong>, o agente lê o código em vez de perguntar. Ele só pergunta o que não consegue descobrir sozinho.</p>
+
+  <!-- ─── WHAT IT CHALLENGES ─── -->
+  <h2>O que o Agente Ataca</h2>
+
+  <p>O grill tem um padrão de interrogação. Ele ataca sistematicamente três categorias:</p>
+
+  <h3>1. Linguagem fuzzy</h3>
+  <p>Palavras vagas são o inimigo. O agente as transforma em decisões concretas:</p>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem; font-style: italic;">
+    <li>"Você disse <em>account</em>. Customer ou User? São entidades diferentes."</li>
+    <li>"O que exatamente é <em>rápido</em> aqui? &lt;100ms? &lt;1s?"</li>
+    <li>"<em>Deve suportar</em> significa MVP ou requisito hard?"</li>
+  </ul>
+
+  <h3>2. Edge cases e falhas</h3>
+  <p>O agente explora o que acontece quando as coisas não saem como esperado:</p>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem; font-style: italic;">
+    <li>"O que acontece se o usuário cancelar a operação no meio?"</li>
+    <li>"E se dois usuários tentarem editar o mesmo recurso simultaneamente?"</li>
+    <li>"Qual é o comportamento esperado quando a API externa falha?"</li>
+  </ul>
+
+  <h3>3. Conflitos com o que já existe</h3>
+  <p>Com <code>/grill-with-docs</code>, o agente compara seu plano contra a documentação existente:</p>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem; font-style: italic;">
+    <li>"O CONTEXT.md define <em>User</em> como tendo um único tenant. Sua proposta muda isso?"</li>
+    <li>"O ADR-003 proibiu uso de REST nesse módulo. Quer revisitar essa decisão?"</li>
+  </ul>
+
+  <!-- ─── HOW TO ANSWER WELL ─── -->
+  <h2>Como Responder Bem ao Grilling</h2>
+
+  <p>A qualidade do output do grill depende diretamente da qualidade das suas respostas. Três princípios:</p>
+
+  <h3>Aceite a recomendação quando fizer sentido</h3>
+  <p>Para cada pergunta, o agente oferece uma resposta recomendada. Se ela estiver correta para o seu contexto, confirme diretamente. Não elabore desnecessariamente — o agente vai continuar explorando.</p>
+
+  <h3>Corrija a premissa, não apenas a resposta</h3>
+  <p>Se o agente está perguntando a coisa errada, explique por quê a pergunta não se aplica. Isso é mais útil do que responder uma pergunta incorreta.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Sinal de alerta</div>
+    <p>Se você se pega dizendo "isso a gente decide depois" para mais de uma pergunta, o grilling está funcionando: ele está expondo decisões que você estava evitando. <strong>Resista ao impulso de pular.</strong></p>
+  </div>
+
+  <h3>Encerre quando o agente parar de perguntar</h3>
+  <p>O grilling termina quando o agente confirma que a árvore de decisão está resolvida. Esse é o momento de invocar <code>/to-prd</code> para converter a conversa em documento.</p>
+
+  <!-- ─── ADRs ─── -->
+  <h2>ADRs: O que o <code>/grill-with-docs</code> Documenta</h2>
+
+  <p>Nem toda decisão vira ADR. O agente cria um Architectural Decision Record apenas quando a decisão é:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Difícil de reverter</strong> — mudar depois teria custo alto</li>
+    <li><strong>Surpreendente sem contexto</strong> — outro dev ficaria confuso ao ler o código</li>
+    <li><strong>Com trade-off real</strong> — houve uma escolha consciente entre alternativas</li>
+  </ul>
+
+  <p>O template de ADR do Matt Pocock é <em>intencionalmente minimalista</em>: título + uma ou duas frases descrevendo o que foi decidido e por quê. Sem burocracia.</p>
+
+  <p>
+    Fonte:
+    <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md" target="_blank">
+      grill-with-docs/SKILL.md no GitHub
+    </a>
+  </p>
+
+  <!-- ─── SIMULATOR ─── -->
+  <h2>Simulador: Pratique Responder ao Grill</h2>
+
+  <p>Você tem uma ideia: <em>"adicionar autenticação ao nosso app"</em>. O agente vai grillar você. Responda como responderia em uma sessão real.</p>
+
+  <div class="sim-wrapper">
+    <div class="sim-header">
+      <div class="sim-dot red"></div>
+      <div class="sim-dot yellow"></div>
+      <div class="sim-dot green"></div>
+      <span style="margin-left: 0.5rem; color: #6c7086;">Claude Code — /grill-me</span>
+    </div>
+    <div class="sim-body" id="sim-output">
+      <div class="sim-line system">$ /grill-me adicionar autenticação ao app</div>
+      <div class="sim-line agent" id="first-q"></div>
+    </div>
+    <div class="sim-input-row">
+      <span class="sim-prompt-char">›</span>
+      <input class="sim-input" id="sim-input" type="text" placeholder="Sua resposta..." autocomplete="off">
+      <button class="sim-send" id="sim-send">Enter</button>
+    </div>
+  </div>
+  <div id="sim-feedback" style="display:none; margin-top: -1rem; margin-bottom: 1.5rem;"></div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Feche os olhos, pense na resposta, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. O agente faz todas as perguntas de uma vez ou uma por vez? Por quê?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O agente faz uma por vez — isso é central ao design.">
+          De uma vez, para economizar o tempo de ida e volta com o usuário
+        </button>
+        <button class="option"
+          data-wrong="Não. A ordem importa: respostas desbloqueiam novos galhos.">
+          De uma vez, mas agrupadas por categoria (linguagem, edge cases, conflitos)
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Uma por vez porque cada resposta pode desbloquear novos galhos na árvore de decisão. A ordem das perguntas depende das respostas anteriores.">
+          Uma por vez, pois cada resposta desbloqueia novos galhos da árvore de decisão
+        </button>
+        <button class="option"
+          data-wrong="Não. O usuário não controla a quantidade — o agente decide quando a árvore está resolvida.">
+          Uma por vez, e o usuário decide quantas quer responder
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Qual é a diferença principal entre <code>/grill-me</code> e <code>/grill-with-docs</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! grill-with-docs adiciona atualização de CONTEXT.md e criação de ADRs — a documentação viva do projeto.">
+          grill-with-docs atualiza CONTEXT.md e cria ADRs; grill-me apenas resolve ambiguidades
+        </button>
+        <button class="option"
+          data-wrong="Não. Ambas exploram o codebase — a diferença é na documentação gerada.">
+          grill-with-docs explora o codebase; grill-me não lê o código
+        </button>
+        <button class="option"
+          data-wrong="Não. O número de perguntas depende da complexidade do plano, não da variante.">
+          grill-with-docs faz mais perguntas; grill-me é mais rápido e superficial
+        </button>
+        <button class="option"
+          data-wrong="Não. Ambas são skills do mattpocock/skills — não é uma questão de versão paga.">
+          grill-with-docs é a versão paga; grill-me é gratuita
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. O agente pergunta sobre algo que <em>já está documentado no codebase</em>. O que você deve fazer?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Se está no codebase, o agente deveria ter encontrado. Pode ser um sinal de documentação desatualizada.">
+          Responder normalmente — o agente precisa da sua confirmação verbal
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O agente deve explorar o codebase antes de perguntar. Se perguntou, ou a documentação está desatualizada, ou o agente não encontrou. Aponte onde está.">
+          Apontar onde a informação está — pode indicar documentação desatualizada ou difícil de encontrar
+        </button>
+        <button class="option"
+          data-wrong="Não. Ignorar não resolve — o agente continuará sem a informação necessária.">
+          Ignorar a pergunta e deixar o agente continuar
+        </button>
+        <button class="option"
+          data-wrong="Não. Encerrar agora deixaria a árvore de decisão incompleta.">
+          Encerrar o grilling e atualizar a documentação primeiro
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Quando o <code>/grill-with-docs</code> cria um ADR?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. ADRs são seletivos — criá-los para tudo seria burocracia, não documentação.">
+          Para cada decisão tomada durante o grilling, sem exceção
+        </button>
+        <button class="option"
+          data-wrong="Não. O critério é sobre reversibilidade e surpresa — não sobre impacto em performance.">
+          Apenas para decisões que afetam a performance do sistema
+        </button>
+        <button class="option"
+          data-wrong="Não. ADRs documentam decisões tomadas, não possibilidades futuras.">
+          Para decisões que o time ainda não tomou mas precisa considerar
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Os três critérios do Matt Pocock: difícil de reverter, surpreendente sem contexto, e envolvendo trade-off real entre alternativas.">
+          Quando a decisão é difícil de reverter, surpreendente sem contexto e tem trade-off real
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária:</strong>
+      <a href="https://www.aihero.dev/skills-grill-me" target="_blank">aihero.dev — grill-me skill</a>
+      e
+      <a href="https://deepwiki.com/mattpocock/skills/7.1-aligning-plans-with-docs-(grill-with-docs)" target="_blank">DeepWiki — grill-with-docs internals</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0001-a-pipeline-completa.html">← Lição 1: A Pipeline Completa</a>
+      · Lição 3: Anatomia de um PRD bem escrito →
+    </p>
+    <div class="teacher-nudge">
+      Ficou com alguma dúvida sobre como conduzir uma sessão de grilling com seu time? Pergunte ao agente — ele pode simular um grilling completo sobre qualquer ideia que você tenha em mente.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Grill Simulator ───────────────────────────────────────────────
+(function () {
+  const questions = [
+    {
+      q: "Autenticação — vamos resolver cada galho. Primeira decisão: os usuários já existem em algum sistema externo (SSO, LDAP, Google Workspace) ou você vai gerenciar credenciais internamente?",
+      hint: "ex: gerenciar internamente / já usamos Google Workspace / temos LDAP corporativo",
+      followups: {
+        external: {
+          q: "Entendido. Qual protocolo o sistema externo expõe? OAuth 2.0, SAML, ou OIDC?",
+          hint: "ex: OAuth 2.0 / SAML / não sei ainda",
+          next: {
+            q: "Bom. E sessões: stateless (JWT) ou stateful (sessão no servidor + cookie)? Considere que JWT é mais fácil de escalar, mas revogação é mais complexa.",
+            hint: "ex: JWT / sessão stateful / depende do requisito de revogação",
+            next: null
+          }
+        },
+        internal: {
+          q: "Credenciais internas. Os usuários vão se autenticar por email+senha, magic link, ou passkey?",
+          hint: "ex: email+senha / magic link / passkey",
+          next: {
+            q: "E para recuperação de senha: você tem acesso a um serviço de envio de email já configurado no projeto?",
+            hint: "ex: sim, usamos SendGrid / não, precisamos configurar / não vamos ter recuperação por agora",
+            next: null
+          }
+        }
+      }
+    }
+  ];
+
+  const output = document.getElementById('sim-output');
+  const input  = document.getElementById('sim-input');
+  const send   = document.getElementById('sim-send');
+  const feedback = document.getElementById('sim-feedback');
+  const firstQ = document.getElementById('first-q');
+
+  let stage = 0;
+  let currentNode = questions[0];
+  let done = false;
+
+  // Show first question with typing effect
+  setTimeout(() => {
+    typeText(firstQ, currentNode.q, 'agent');
+    showHint(currentNode.hint);
+  }, 600);
+
+  function typeText(el, text, cls) {
+    el.className = 'sim-line ' + cls;
+    el.textContent = '';
+    let i = 0;
+    const iv = setInterval(() => {
+      el.textContent += text[i++];
+      if (i >= text.length) clearInterval(iv);
+    }, 12);
+  }
+
+  function addLine(text, cls, delay) {
+    return new Promise(resolve => {
+      setTimeout(() => {
+        const line = document.createElement('div');
+        typeText(line, text, cls);
+        output.appendChild(line);
+        output.scrollTop = output.scrollHeight;
+        setTimeout(resolve, text.length * 12 + 200);
+      }, delay || 0);
+    });
+  }
+
+  function showHint(hint) {
+    feedback.style.display = 'block';
+    feedback.innerHTML = `<div style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.82rem; color: var(--muted); background: var(--code-bg); padding: 0.5rem 0.75rem; border-radius: 5px; margin-top: 0.5rem;"><em>Dica de resposta:</em> ${hint}</div>`;
+  }
+
+  async function handleSend() {
+    if (done) return;
+    const val = input.value.trim();
+    if (!val) return;
+    input.value = '';
+
+    await addLine('› ' + val, 'user', 100);
+
+    if (stage === 0) {
+      // Classify: external or internal
+      const isExternal = /google|workspace|ldap|sso|externo|external|saml|oauth|ad\b|azure/i.test(val);
+      const isInternal = /intern|propia|própria|gerenciar|email|senha|password|magic|passkey/i.test(val);
+      const branch = isExternal ? 'external' : 'internal';
+      currentNode = currentNode.followups[branch];
+      stage = 1;
+      await addLine('', 'system', 300);
+      await addLine(currentNode.q, 'agent', 400);
+      showHint(currentNode.hint);
+
+    } else if (stage === 1) {
+      currentNode = currentNode.next;
+      stage = 2;
+      await addLine('', 'system', 300);
+      await addLine(currentNode.q, 'agent', 400);
+      showHint(currentNode.hint);
+
+    } else if (stage === 2) {
+      stage = 3;
+      done = true;
+      await addLine('', 'system', 300);
+      await addLine('✓ Árvore de decisão resolvida para este galho. Decisões registradas. Próximo passo: /to-prd', 'system', 400);
+      feedback.innerHTML = `<div style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.85rem; color: var(--success); background: #dcfce7; border: 1px solid #86efac; padding: 0.6rem 0.9rem; border-radius: 6px; margin-top: 0.5rem;">Sessão completa. Você navegou por 3 galhos da árvore de decisão. Em uma sessão real, haveria mais galhos — mas o padrão é idêntico.</div>`;
+      input.disabled = true;
+      send.disabled = true;
+      send.style.opacity = '0.4';
+    }
+  }
+
+  send.addEventListener('click', handleSend);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+})();
+</script>
+</body>
+</html>

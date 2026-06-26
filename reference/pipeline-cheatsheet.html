@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Referência — Pipeline Matt Pocock</title>
+  <style>
+    :root {
+      --text: #1a1a1a;
+      --bg: #fafaf8;
+      --accent: #2563eb;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --red: #dc2626;
+      --green: #16a34a;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      padding: 2rem;
+    }
+
+    /* ─── Page layout ─── */
+    .page { max-width: 960px; margin: 0 auto; }
+
+    .doc-header {
+      border-bottom: 3px solid var(--text);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+    .doc-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+    .doc-sub { font-size: 0.75rem; color: var(--muted); }
+
+    /* ─── Pipeline header ─── */
+    .pipeline-row {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-bottom: 2rem;
+      padding: 1rem 1.25rem;
+      background: var(--text);
+      border-radius: 8px;
+    }
+    .pipe-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      flex: 1;
+    }
+    .pipe-cmd {
+      color: white;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .pipe-lbl {
+      color: #9ca3af;
+      font-size: 0.62rem;
+      text-align: center;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .pipe-arrow { color: #4b5563; font-size: 1rem; padding: 0 0.25rem; margin-bottom: 1rem; }
+
+    /* ─── Column grid ─── */
+    .cols-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+    .cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1.5rem; }
+
+    /* ─── Skill card ─── */
+    .skill-card {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .skill-head {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .skill-head code {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+    }
+    .skill-body { padding: 0.6rem 0.75rem; }
+    .skill-body p { margin-bottom: 0.4rem; font-size: 0.77rem; }
+    .skill-body p:last-child { margin-bottom: 0; }
+    .skill-body strong { font-weight: 700; }
+
+    /* Phase colors */
+    .c-grill   { background: #f0fdf4; border-color: #16a34a; }
+    .c-grill .skill-head   { background: #16a34a; color: white; }
+    .c-prd     { background: #eff6ff; border-color: #2563eb; }
+    .c-prd .skill-head     { background: #2563eb; color: white; }
+    .c-issues  { background: #fefce8; border-color: #d97706; }
+    .c-issues .skill-head  { background: #d97706; color: white; }
+    .c-tdd     { background: #fdf4ff; border-color: #7c3aed; }
+    .c-tdd .skill-head     { background: #7c3aed; color: white; }
+
+    /* ─── Section titles ─── */
+    h2 {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* ─── Rules table ─── */
+    .rules-table { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
+    .rules-table th {
+      text-align: left;
+      padding: 0.35rem 0.6rem;
+      background: var(--text);
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .rules-table td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .rules-table tr:last-child td { border-bottom: none; }
+    .tag {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      border-radius: 20px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .tag.hitl  { background: #fef3c7; color: #92400e; }
+    .tag.afk   { background: #dcfce7; color: #166534; }
+    .tag.red   { background: #fee2e2; color: #991b1b; }
+    .tag.green { background: #dcfce7; color: #166534; }
+    .tag.ref   { background: #ede9fe; color: #5b21b6; }
+
+    /* ─── Mistake mini-cards ─── */
+    .mistake-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1.5rem; }
+    .mistake-item {
+      border: 1.5px solid #fecaca;
+      border-radius: 5px;
+      padding: 0.5rem 0.6rem;
+      background: #fff5f5;
+    }
+    .mistake-item strong { display: block; color: var(--red); font-size: 0.72rem; margin-bottom: 0.25rem; }
+    .mistake-item span { font-size: 0.72rem; color: var(--muted); }
+
+    /* ─── ADR criteria ─── */
+    .criteria-list { list-style: none; }
+    .criteria-list li {
+      padding: 0.3rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.77rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .criteria-list li:last-child { border-bottom: none; }
+    .criteria-list .bullet {
+      color: var(--green);
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    /* ─── Seam stack ─── */
+    .seam-stack { text-align: center; }
+    .seam-layer {
+      display: block;
+      padding: 0.3rem 0.75rem;
+      border-radius: 3px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.72rem;
+      margin: 0.15rem auto;
+      max-width: 160px;
+    }
+    .seam-layer.ui  { background: #e0e7ff; color: #3730a3; }
+    .seam-layer.svc { background: #dcfce7; color: #166534; border: 2px solid #16a34a; }
+    .seam-layer.db  { background: #fef9c3; color: #854d0e; }
+    .seam-arrow-sm  { color: var(--muted); font-size: 0.8rem; display: block; }
+    .seam-label-sm  { font-size: 0.65rem; color: var(--green); font-weight: 700; }
+
+    /* ─── Decision table ─── */
+    .decision-box {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .decision-box .row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.77rem;
+    }
+    .decision-box .row:last-child { border-bottom: none; }
+    .decision-box .q  { flex: 2; padding: 0.35rem 0.6rem; font-style: italic; color: var(--muted); border-right: 1px solid var(--border); }
+    .decision-box .a  { flex: 3; padding: 0.35rem 0.6rem; font-weight: 600; }
+
+    /* ─── Footer ─── */
+    .doc-footer {
+      margin-top: 1.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .doc-footer a { color: var(--accent); text-decoration: none; }
+
+    /* ─── Print ─── */
+    @media print {
+      body { background: white; padding: 1cm; font-size: 10px; }
+      .pipeline-row { background: #1a1a1a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .skill-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ─── HEADER ─── -->
+  <div class="doc-header">
+    <div class="doc-title">Pipeline Matt Pocock — Referência Rápida</div>
+    <div class="doc-sub">github.com/mattpocock/skills · aihero.dev</div>
+  </div>
+
+  <!-- ─── PIPELINE OVERVIEW ─── -->
+  <div class="pipeline-row">
+    <div class="pipe-step">
+      <span class="pipe-cmd">/grill</span>
+      <span class="pipe-lbl">Interrogar</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <span class="pipe-cmd">/to-prd</span>
+      <span class="pipe-lbl">Especificar</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <span class="pipe-cmd">/to-issues</span>
+      <span class="pipe-lbl">Fatiar</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <span class="pipe-cmd">/tdd</span>
+      <span class="pipe-lbl">Executar</span>
+    </div>
+  </div>
+
+  <!-- ─── SKILL CARDS ─── -->
+  <h2>Skills — O Que Cada Uma Faz</h2>
+  <div class="cols-5" style="grid-template-columns: repeat(4,1fr) repeat(1,1fr);">
+
+    <div class="skill-card c-grill">
+      <div class="skill-head"><code>/grill-me</code></div>
+      <div class="skill-body">
+        <p><strong>Input:</strong> Ideia ou plano em linguagem natural</p>
+        <p><strong>Mecanismo:</strong> Árvore de decisão, uma pergunta por vez. Cada resposta desbloqueia novos galhos.</p>
+        <p><strong>Output:</strong> Todas as ambiguidades resolvidas</p>
+        <p><strong>Use quando:</strong> Feature isolada, exploração rápida</p>
+      </div>
+    </div>
+
+    <div class="skill-card c-grill">
+      <div class="skill-head"><code>/grill-with-docs</code></div>
+      <div class="skill-body">
+        <p><strong>Input:</strong> Ideia + CONTEXT.md + ADRs existentes</p>
+        <p><strong>Mecanismo:</strong> Igual ao grill-me + compara com glossário e ADRs existentes</p>
+        <p><strong>Output:</strong> Ambiguidades resolvidas + CONTEXT.md atualizado + novos ADRs</p>
+        <p><strong>Use quando:</strong> Decisão arquitetural ou que afeta o time</p>
+      </div>
+    </div>
+
+    <div class="skill-card c-prd">
+      <div class="skill-head"><code>/to-prd</code></div>
+      <div class="skill-body">
+        <p><strong>Input:</strong> Conversa atual (após grill)</p>
+        <p><strong>Mecanismo:</strong> Sintetiza sem novas perguntas. Lê codebase para validar.</p>
+        <p><strong>Output:</strong> Issue no GitHub com PRD completo + label <em>ready-for-agent</em></p>
+        <p><strong>Use quando:</strong> Depois de /grill-with-docs</p>
+      </div>
+    </div>
+
+    <div class="skill-card c-issues">
+      <div class="skill-head"><code>/to-issues</code></div>
+      <div class="skill-body">
+        <p><strong>Input:</strong> PRD (issue no GitHub)</p>
+        <p><strong>Mecanismo:</strong> Fatias verticais, classificação HITL/AFK, grafo de dependências</p>
+        <p><strong>Output:</strong> Issues publicadas em ordem de execução (bloqueantes primeiro)</p>
+        <p><strong>Use quando:</strong> PRD validado e completo</p>
+      </div>
+    </div>
+
+    <div class="skill-card c-tdd">
+      <div class="skill-head"><code>/tdd</code></div>
+      <div class="skill-body">
+        <p><strong>Input:</strong> Issue individual (AFK ou HITL aprovado)</p>
+        <p><strong>Mecanismo:</strong> RED→GREEN→REFACTOR, um teste por vez. Lê prior art primeiro.</p>
+        <p><strong>Output:</strong> Código implementado + testes passando + PR aberto</p>
+        <p><strong>Use quando:</strong> Executando cada issue do /to-issues</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="cols-2">
+
+    <!-- ─── PRD SECTIONS ─── -->
+    <div>
+      <h2>Seções do PRD — Validação</h2>
+      <table class="rules-table">
+        <tr>
+          <th>Seção</th>
+          <th>Deve conter</th>
+          <th>Não deve conter</th>
+        </tr>
+        <tr>
+          <td><strong>Problem Statement</strong></td>
+          <td>Dor do usuário em uma frase</td>
+          <td>Nome de feature ou tecnologia</td>
+        </tr>
+        <tr>
+          <td><strong>Solution</strong></td>
+          <td>Abordagem + tecnologias existentes</td>
+          <td>Nova infra não justificada</td>
+        </tr>
+        <tr>
+          <td><strong>User Stories</strong></td>
+          <td>Casos óbvios E casos de borda</td>
+          <td>Apenas o happy path</td>
+        </tr>
+        <tr>
+          <td><strong>Implementation Decisions</strong></td>
+          <td>Módulos, interfaces, contratos de API</td>
+          <td>File paths, trechos de código</td>
+        </tr>
+        <tr>
+          <td><strong>Testing Decisions</strong></td>
+          <td>1 seam no nível mais alto possível</td>
+          <td>Múltiplos seams, mocks excessivos</td>
+        </tr>
+        <tr>
+          <td><strong>Out of Scope</strong></td>
+          <td>Pelo menos 1 item que parece óbvio</td>
+          <td>Estar vazia</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ─── HITL / AFK ─── -->
+    <div>
+      <h2>HITL vs. AFK — Critérios de Classificação</h2>
+      <table class="rules-table">
+        <tr>
+          <th>Situação</th>
+          <th>Classificação</th>
+        </tr>
+        <tr>
+          <td>Migration de schema em produção</td>
+          <td><span class="tag hitl">HITL</span></td>
+        </tr>
+        <tr>
+          <td>Decisão arquitetural ainda em aberto</td>
+          <td><span class="tag hitl">HITL</span></td>
+        </tr>
+        <tr>
+          <td>Design de UX sem mockup aprovado</td>
+          <td><span class="tag hitl">HITL</span></td>
+        </tr>
+        <tr>
+          <td>Mudança em contrato de API público</td>
+          <td><span class="tag hitl">HITL</span></td>
+        </tr>
+        <tr>
+          <td>Lógica de negócio bem especificada no PRD</td>
+          <td><span class="tag afk">AFK</span></td>
+        </tr>
+        <tr>
+          <td>Integração com serviço já documentado</td>
+          <td><span class="tag afk">AFK</span></td>
+        </tr>
+        <tr>
+          <td>CRUD com regras de autorização claras</td>
+          <td><span class="tag afk">AFK</span></td>
+        </tr>
+        <tr>
+          <td>Muitas issues como HITL → sinal de:</td>
+          <td>Grilling incompleto</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="cols-3">
+
+    <!-- ─── TDD PHASES ─── -->
+    <div>
+      <h2>Fases do TDD</h2>
+      <table class="rules-table">
+        <tr>
+          <th>Fase</th>
+          <th>Regra</th>
+        </tr>
+        <tr>
+          <td><span class="tag red">RED</span></td>
+          <td>Escreve 1 teste. Confirma que falha. Se passar sem código — teste inválido.</td>
+        </tr>
+        <tr>
+          <td><span class="tag green">GREEN</span></td>
+          <td>Código mínimo para passar. Feio é ok. Nunca refatorar aqui.</td>
+        </tr>
+        <tr>
+          <td><span class="tag ref">REFACTOR</span></td>
+          <td>Limpa sem quebrar testes. Testes são a rede de segurança.</td>
+        </tr>
+        <tr>
+          <td colspan="2" style="color: var(--muted); font-size: 0.72rem; padding-top: 0.5rem;">Loop: um teste por vez — não todos os testes de uma vez.</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ─── TEST SEAM ─── -->
+    <div>
+      <h2>Test Seam</h2>
+      <div class="seam-stack">
+        <span class="seam-layer ui">UI / Controller</span>
+        <span class="seam-arrow-sm">↓</span>
+        <span class="seam-layer svc">Service</span>
+        <span class="seam-label-sm">← seam aqui</span>
+        <span class="seam-arrow-sm">↓</span>
+        <span class="seam-layer db">Database / Queue</span>
+      </div>
+      <p style="font-size: 0.75rem; margin-top: 0.75rem; color: var(--muted);">
+        Prefira o nível mais alto possível. Use <strong>um seam</strong> por feature. Definido no PRD — não redecida no /tdd.
+      </p>
+    </div>
+
+    <!-- ─── ADR CRITERIA ─── -->
+    <div>
+      <h2>Quando Criar um ADR</h2>
+      <ul class="criteria-list">
+        <li><span class="bullet">✓</span> Decisão é difícil de reverter</li>
+        <li><span class="bullet">✓</span> Surpreendente sem contexto</li>
+        <li><span class="bullet">✓</span> Envolve trade-off real entre alternativas</li>
+      </ul>
+      <p style="font-size: 0.75rem; margin-top: 0.75rem; color: var(--muted);">
+        Template mínimo: <strong>título</strong> + 1–2 frases sobre o que foi decidido e por quê. Sem burocracia.
+      </p>
+      <p style="font-size: 0.75rem; margin-top: 0.5rem; color: var(--muted);">
+        <strong>Deep module:</strong> interface simples, implementação complexa, raramente muda.
+      </p>
+    </div>
+
+  </div>
+
+  <!-- ─── COMMON MISTAKES ─── -->
+  <h2>Erros Mais Comuns</h2>
+  <div class="mistake-row">
+    <div class="mistake-item">
+      <strong>Pular o grill</strong>
+      <span>Ir direto ao PRD sem resolver ambiguidades. O PRD parece completo mas esconde as mesmas dúvidas.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>PRD com código</strong>
+      <span>Incluir file paths ou implementação nas decisions. O /tdd vai decidir o como — não o PRD.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>Issues horizontais</strong>
+      <span>Uma issue por camada (schema, API, UI). Cria dependências implícitas — nada é deliverable sozinho.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>TDD horizontal</strong>
+      <span>Todos os testes primeiro, toda implementação depois. Parece TDD mas é uma sequência, não um loop.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>HITL excessivo</strong>
+      <span>Sinal de grilling incompleto. Volte ao /grill — não aceite as issues como estão.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>Pular o RED</strong>
+      <span>Escrever código e teste juntos. O teste nunca falha — nunca prova que verifica algo real.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>Mockar demais</strong>
+      <span>Testes passam mas não representam o sistema real. Prefira dependências reais quando possível.</span>
+    </div>
+    <div class="mistake-item">
+      <strong>Refatorar no RED</strong>
+      <span>Limpar código antes dos testes passarem. Você perde a âncora — não sabe o que o refactor quebrou.</span>
+    </div>
+  </div>
+
+  <!-- ─── DECISION GUIDE ─── -->
+  <h2>Guia de Decisão Rápida</h2>
+  <div class="decision-box">
+    <div class="row">
+      <div class="q">"Tenho uma ideia, por onde começo?"</div>
+      <div class="a">→ <code>/grill-with-docs</code> se afeta o time · <code>/grill-me</code> se é exploração rápida</div>
+    </div>
+    <div class="row">
+      <div class="q">"O grilling terminou, e agora?"</div>
+      <div class="a">→ <code>/to-prd</code> — sintetiza a conversa sem novas perguntas</div>
+    </div>
+    <div class="row">
+      <div class="q">"O PRD está pronto, como distribuo?"</div>
+      <div class="a">→ <code>/to-issues</code> — verticais, classificadas, ordenadas por dependência</div>
+    </div>
+    <div class="row">
+      <div class="q">"Tenho uma issue AFK, o agente pode ir?"</div>
+      <div class="a">→ <code>/tdd</code> — lê prior art, RED→GREEN→REFACTOR, abre PR</div>
+    </div>
+    <div class="row">
+      <div class="q">"Muitas issues saíram HITL, o que faço?"</div>
+      <div class="a">→ Volte ao <code>/grill</code> — há ambiguidades não resolvidas</div>
+    </div>
+    <div class="row">
+      <div class="q">"O teste passa antes de eu escrever código?"</div>
+      <div class="a">→ Teste inválido — reescreva para capturar comportamento real</div>
+    </div>
+  </div>
+
+  <!-- ─── FOOTER ─── -->
+  <div class="doc-footer">
+    <span>Fonte: <a href="https://github.com/mattpocock/skills">github.com/mattpocock/skills</a> · <a href="https://www.aihero.dev">aihero.dev</a></span>
+    <span>Lições completas em lessons/ · Imprima com Ctrl+P</span>
+  </div>
+
+</div>
+</body>
+</html>

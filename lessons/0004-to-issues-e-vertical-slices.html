@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 4 — /to-issues e Vertical Slices</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Layer grid (vertical vs horizontal) ─── */
+    .slice-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+    .slice-grid {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .slice-grid-title {
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .slice-grid-title.bad  { background: #fee2e2; color: #991b1b; }
+    .slice-grid-title.good { background: #dcfce7; color: #166534; }
+    .layer-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+    }
+    .layer-table td {
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .layer-table td:last-child { border-right: none; }
+    .layer-table tr:last-child td { border-bottom: none; }
+    .layer-name {
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      width: 80px;
+    }
+    .cell-active { background: #dcfce7; color: #166534; font-weight: 600; }
+    .cell-partial { background: #fef9c3; color: #854d0e; }
+    .cell-empty { background: #f9fafb; color: #d1d5db; }
+    .col-header {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 0.4rem 0.7rem;
+      background: #f3f4f6;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .col-header:last-child { border-right: none; }
+
+    /* ─── HITL/AFK classifier game ─── */
+    .classifier {
+      margin: 2rem 0;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .classifier-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .card-arena {
+      padding: 1.25rem;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .issue-card {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      width: 100%;
+      max-width: 460px;
+    }
+    .issue-card-title {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 0.4rem;
+    }
+    .issue-card-desc {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .classifier-btns {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+    .cls-btn {
+      padding: 0.55rem 1.5rem;
+      border-radius: 6px;
+      border: 2px solid;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .cls-btn.hitl { border-color: #d97706; color: #92400e; background: white; }
+    .cls-btn.hitl:hover { background: #fef3c7; }
+    .cls-btn.afk  { border-color: var(--success); color: #166534; background: white; }
+    .cls-btn.afk:hover  { background: #dcfce7; }
+    .cls-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .classifier-feedback {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 2.5rem;
+      padding: 0 1rem;
+    }
+    .classifier-score {
+      text-align: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 0.5rem 1rem 1rem;
+    }
+    .progress-dots {
+      display: flex;
+      gap: 0.4rem;
+      justify-content: center;
+      margin-bottom: 0.75rem;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border);
+      transition: background 0.2s;
+    }
+    .dot.correct { background: var(--success); }
+    .dot.wrong   { background: var(--error); }
+    .dot.current { background: var(--accent); }
+
+    /* ─── Dependency graph ─── */
+    .dep-graph {
+      margin: 1.5rem 0;
+      padding: 1.25rem;
+      background: var(--code-bg);
+      border-radius: 8px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+    }
+    .dep-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .dep-badge {
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .dep-badge.hitl { background: #fef3c7; color: #92400e; }
+    .dep-badge.afk  { background: #dcfce7; color: #166534; }
+    .dep-num { color: var(--muted); font-size: 0.72rem; width: 24px; text-align: right; flex-shrink: 0; }
+    .dep-title { flex: 1; }
+    .dep-blocked { color: var(--muted); font-size: 0.72rem; }
+    .dep-indent { margin-left: 1.5rem; }
+
+    @media (max-width: 540px) {
+      .slice-compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 04 · As Issues</span>
+    <h1><code>/to-issues</code> e Vertical Slices</h1>
+    <p class="lesson-subtitle">Como o PRD vira um conjunto de issues independentes, ordenadas e prontas para execução autônoma.</p>
+  </header>
+
+  <!-- ─── WHAT THE SKILL DOES ─── -->
+  <h2>O que o <code>/to-issues</code> Faz</h2>
+
+  <p>O skill lê o PRD (publicado como issue no GitHub) e o quebra em <strong>múltiplas issues independentes</strong> — cada uma representando uma fatia vertical do trabalho.</p>
+
+  <p>Output: issues publicadas no issue tracker em <strong>ordem de dependência</strong> (bloqueantes primeiro), cada uma classificada como <code>HITL</code> ou <code>AFK</code>.</p>
+
+  <div class="callout">
+    <div class="callout-title">A premissa central</div>
+    <p>Cada issue deve ser <em>grabbable</em> — qualquer membro do time (ou agente) pode pegá-la e executar sem precisar coordenar com quem está trabalhando nas outras. Se duas issues precisam ser feitas ao mesmo tempo, a divisão estava errada.</p>
+  </div>
+
+  <!-- ─── VERTICAL VS HORIZONTAL ─── -->
+  <h2>Vertical vs. Horizontal — A Distinção que Importa</h2>
+
+  <p>A maioria dos times divide trabalho <strong>horizontalmente</strong>: uma issue para banco, outra para API, outra para UI. Isso cria dependências implícitas — você não pode testar a issue de UI antes da issue de API estar pronta.</p>
+
+  <p>O Matt Pocock exige fatias <strong>verticais</strong>: cada issue atravessa <em>todas</em> as camadas (schema → API → UI → testes) de forma estreita mas completa. Quando a issue termina, aquela funcionalidade é demonstrável de ponta a ponta.</p>
+
+  <div class="slice-compare">
+    <div class="slice-grid">
+      <div class="slice-grid-title bad">Horizontal — evitar</div>
+      <table class="layer-table">
+        <tr>
+          <td class="col-header layer-name"></td>
+          <td class="col-header">Issue 1</td>
+          <td class="col-header">Issue 2</td>
+          <td class="col-header">Issue 3</td>
+        </tr>
+        <tr>
+          <td class="layer-name">Tests</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-active">✓</td>
+        </tr>
+        <tr>
+          <td class="layer-name">UI</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-active">✓</td>
+        </tr>
+        <tr>
+          <td class="layer-name">API</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-empty">—</td>
+        </tr>
+        <tr>
+          <td class="layer-name">Schema</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-empty">—</td>
+          <td class="cell-empty">—</td>
+        </tr>
+      </table>
+    </div>
+    <div class="slice-grid">
+      <div class="slice-grid-title good">Vertical — correto</div>
+      <table class="layer-table">
+        <tr>
+          <td class="col-header layer-name"></td>
+          <td class="col-header">Issue 1</td>
+          <td class="col-header">Issue 2</td>
+          <td class="col-header">Issue 3</td>
+        </tr>
+        <tr>
+          <td class="layer-name">Tests</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-active">✓</td>
+        </tr>
+        <tr>
+          <td class="layer-name">UI</td>
+          <td class="cell-partial">slim</td>
+          <td class="cell-partial">slim</td>
+          <td class="cell-active">✓</td>
+        </tr>
+        <tr>
+          <td class="layer-name">API</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-active">✓</td>
+        </tr>
+        <tr>
+          <td class="layer-name">Schema</td>
+          <td class="cell-active">✓</td>
+          <td class="cell-partial">slim</td>
+          <td class="cell-empty">—</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <p>Note que na coluna vertical, cada issue pode ter uma fatia "slim" (mínima) de uma camada — o que importa é que a camada <em>existe</em> na issue, não que esteja completamente implementada.</p>
+
+  <!-- ─── HITL vs AFK ─── -->
+  <h2>HITL vs. AFK: Quem Executa Cada Issue</h2>
+
+  <p>Após classificar as fatias como verticais, o agente decide <strong>quem pode executar cada issue</strong>:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0;">
+    <div style="border: 1.5px solid #d97706; border-radius: 8px; padding: 1rem; background: #fefce8;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #92400e; display: block; margin-bottom: 0.5rem;">HITL — Human in the Loop</strong>
+      <p style="font-size: 0.86rem; margin: 0;">Requer julgamento ou aprovação humana. Exemplos: decisão arquitetural ainda aberta, design de UX, migração de schema irreversível, mudança de contrato de API público.</p>
+    </div>
+    <div style="border: 1.5px solid var(--success); border-radius: 8px; padding: 1rem; background: #f0fdf4;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #166534; display: block; margin-bottom: 0.5rem;">AFK — Away From Keyboard</strong>
+      <p style="font-size: 0.86rem; margin: 0;">O agente pode implementar, testar e abrir PR sem supervisão. Exemplos: lógica de negócio bem definida no PRD, integração com serviço já documentado, refactor com testes cobrindo o seam.</p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">O agente prefere AFK</div>
+    <p>Quando há dúvida, o agente classifica como HITL — mas o objetivo é maximizar AFK. Se muitas issues saem como HITL, é sinal de que o grilling não resolveu o suficiente. Volte ao <code>/grill</code>.</p>
+  </div>
+
+  <!-- ─── CLASSIFIER GAME ─── -->
+  <h2>Exercício: Classifique as Issues</h2>
+
+  <p>Você está quebrando o PRD de notificações da Lição 3. Para cada issue, decida: <strong>HITL</strong> ou <strong>AFK</strong>?</p>
+
+  <div class="classifier">
+    <div class="classifier-header">Sistema de Notificações — classificador de issues</div>
+    <div class="card-arena">
+      <div class="progress-dots" id="dots"></div>
+      <div class="issue-card" id="cls-card">
+        <div class="issue-card-title" id="cls-title"></div>
+        <div class="issue-card-desc" id="cls-desc"></div>
+      </div>
+      <div class="classifier-btns">
+        <button class="cls-btn hitl" id="btn-hitl" onclick="classify('HITL')">HITL</button>
+        <button class="cls-btn afk"  id="btn-afk"  onclick="classify('AFK')">AFK</button>
+      </div>
+      <div class="classifier-feedback" id="cls-feedback"></div>
+    </div>
+    <div class="classifier-score" id="cls-score"></div>
+  </div>
+
+  <!-- ─── DEPENDENCY ORDER ─── -->
+  <h2>Ordem de Dependência: Bloqueantes Primeiro</h2>
+
+  <p>O agente publica as issues <em>na ordem em que devem ser executadas</em>. Issues sem dependências saem primeiro. Issues que dependem de outras listam o número da issue bloqueante.</p>
+
+  <p>Resultado do <code>/to-issues</code> para o sistema de notificações:</p>
+
+  <div class="dep-graph">
+    <div class="dep-row">
+      <span class="dep-num">#48</span>
+      <span class="dep-badge hitl">HITL</span>
+      <span class="dep-title">Schema: tabela <code>notifications</code> + migration</span>
+    </div>
+    <div class="dep-row dep-indent">
+      <span class="dep-num">#49</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">NotificationService: send() e findByUser()</span>
+      <span class="dep-blocked">← bloqueado por #48</span>
+    </div>
+    <div class="dep-row dep-indent">
+      <span class="dep-num">#50</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">BullMQ worker: processar fila e rotear por canal</span>
+      <span class="dep-blocked">← bloqueado por #48, #49</span>
+    </div>
+    <div class="dep-row dep-indent" style="margin-left: 3rem;">
+      <span class="dep-num">#51</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">Email delivery via SendGrid</span>
+      <span class="dep-blocked">← bloqueado por #50</span>
+    </div>
+    <div class="dep-row dep-indent" style="margin-left: 3rem;">
+      <span class="dep-num">#52</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">SSE endpoint: GET /notifications/stream</span>
+      <span class="dep-blocked">← bloqueado por #49</span>
+    </div>
+    <div class="dep-row dep-indent" style="margin-left: 4.5rem;">
+      <span class="dep-num">#53</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">Frontend: polling SSE + render in-app</span>
+      <span class="dep-blocked">← bloqueado por #52</span>
+    </div>
+    <div class="dep-row dep-indent">
+      <span class="dep-num">#54</span>
+      <span class="dep-badge afk">AFK</span>
+      <span class="dep-title">PATCH /notifications/:id/read</span>
+      <span class="dep-blocked">← bloqueado por #49</span>
+    </div>
+  </div>
+
+  <p>Com esse grafo, qualquer membro do time (ou agente) pode pegar a próxima issue disponível sem precisar perguntar o que fazer. Issues sem bloqueantes pendentes estão sempre prontas para execução.</p>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. O que define uma fatia como "vertical" no <code>/to-issues</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Prioridade não é o critério — é a estrutura de camadas.">
+          A issue tem alta prioridade e deve ser executada antes das outras
+        </button>
+        <button class="option" data-wrong="Não. Isso é uma fatia horizontal — exatamente o que o /to-issues evita.">
+          A issue implementa uma camada inteira (ex: todo o schema do projeto)
+        </button>
+        <button class="option" data-explanation="✓ Correto! Cada fatia vertical atravessa todas as camadas de forma estreita: schema, API, UI e testes para aquela funcionalidade específica.">
+          A issue atravessa todas as camadas (schema, API, UI, testes) para uma funcionalidade específica
+        </button>
+        <button class="option" data-wrong="Não. Complexidade não é o critério — é cobertura de camadas.">
+          A issue é complexa o suficiente para exigir mais de um dia de trabalho
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Se muitas issues saem classificadas como HITL, o que isso indica?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! HITL excessivo é sinal de que o grilling não resolveu ambiguidades suficientes. A solução é voltar ao /grill, não aceitar as issues como estão.">
+          O grilling não foi completo — há ambiguidades que precisam ser resolvidas antes de executar
+        </button>
+        <button class="option" data-wrong="Não. HITL não é uma medida de importância ou risco — é de autonomia do agente.">
+          O projeto tem features de alto risco que sempre exigem supervisão humana
+        </button>
+        <button class="option" data-wrong="Não. O /to-issues pode ser re-executado, mas o problema está no grilling que veio antes.">
+          O /to-issues foi executado com um PRD incompleto e precisa ser refeito
+        </button>
+        <button class="option" data-wrong="Não. O time não controla diretamente a classificação — o agente decide baseado nas decisões resolvidas.">
+          O time preferiu ser conservador e marcou tudo como HITL por segurança
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. Por que o agente publica issues em ordem de dependência (bloqueantes primeiro)?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O GitHub não impõe ordem — a ordem existe para que humanos e agentes saibam o que executar.">
+          O GitHub exige que issues sejam criadas em sequência para vincular dependências corretamente
+        </button>
+        <button class="option" data-explanation="✓ Correto! Com bloqueantes primeiro, qualquer membro do time ou agente pode pegar a próxima issue disponível sem coordenação — é o que torna cada issue verdadeiramente 'grabbable'.">
+          Para que qualquer pessoa ou agente saiba imediatamente o que executar sem precisar coordenar
+        </button>
+        <button class="option" data-wrong="Não. A ordem de publicação não afeta o tempo de execução do CI.">
+          Issues publicadas primeiro têm prioridade no pipeline de CI/CD
+        </button>
+        <button class="option" data-wrong="Não. O PRD já define o escopo — a ordenação é sobre execução, não sobre escopo.">
+          Para que o PRD de referência (#47) seja linkado corretamente em cada issue
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Uma issue AFK pode ser executada autonomamente. O que isso significa na prática?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. AFK é sobre supervisão, não sobre velocidade de execução.">
+          O agente vai executar a issue mais rápido porque não precisa aguardar respostas
+        </button>
+        <button class="option" data-wrong="Não. Testes são obrigatórios em todas as issues — AFK não dispensa testes.">
+          A issue não precisa de testes porque o agente já validou internamente
+        </button>
+        <button class="option" data-wrong="Não. Revisão de código ainda acontece — o PR continua sendo aberto normalmente.">
+          Nenhum humano vai revisar o PR — ele é merged automaticamente ao passar no CI
+        </button>
+        <button class="option" data-explanation="✓ Correto! AFK significa que o agente pode implementar, escrever testes e abrir o PR sem interromper o humano para perguntas ou aprovações durante o processo.">
+          O agente implementa, testa e abre PR sem precisar interromper um humano durante o processo
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária:</strong>
+      <a href="https://www.aihero.dev/skills-to-issues" target="_blank">aihero.dev — to-issues skill</a>
+      ·
+      <a href="https://deepwiki.com/mattpocock/skills/3.2-breaking-prds-into-vertical-slices" target="_blank">DeepWiki — vertical slices</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0003-anatomia-do-prd.html">← Lição 3: Anatomia do PRD</a>
+      · Lição 5: /tdd — Red, Green, Refactor →
+    </p>
+    <div class="teacher-nudge">
+      Quer praticar quebrando um PRD real em issues? Descreva uma feature ao agente e ele vai simular o output completo do <code>/to-issues</code> com classificação HITL/AFK.
+    </div>
+  </footer>
+
+</div>
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── HITL/AFK Classifier ──────────────────────────────────────────────
+const cards = [
+  {
+    title: "Schema: tabela notifications + migration",
+    desc: "Criar a tabela notifications com campos id, user_id, type, read_at, payload. Executar migration no banco de produção.",
+    answer: "HITL",
+    explanation: "✓ HITL correto. Migrations em produção são difíceis de reverter — requerem aprovação humana antes de executar."
+  },
+  {
+    title: "NotificationService: send() e findByUser()",
+    desc: "Implementar o deep module NotificationService com os métodos send(userId, event) e findByUser(userId). Interface definida no PRD. Testes no seam do serviço.",
+    answer: "AFK",
+    explanation: "✓ AFK correto. Interface definida no PRD, lógica bem especificada, seam de teste identificado. O agente tem tudo que precisa."
+  },
+  {
+    title: "Definir design visual das notificações in-app",
+    desc: "Criar mockups do badge de notificações no header, do painel de notificações e do estado 'sem notificações'. Alinhar com o design system existente.",
+    answer: "HITL",
+    explanation: "✓ HITL correto. Decisões de design de UX requerem julgamento humano — o agente não tem como saber o que 'se encaixa' esteticamente sem feedback."
+  },
+  {
+    title: "Email delivery via SendGrid",
+    desc: "Integrar o worker de BullMQ com o serviço SendGrid existente (src/services/email). Enviar email quando type === 'critical' e o usuário estiver offline há mais de 5min.",
+    answer: "AFK",
+    explanation: "✓ AFK correto. Serviço SendGrid já existe e está documentado, a regra de negócio (critical + 5min offline) foi definida no PRD, e o worker já está implementado na issue #50."
+  },
+  {
+    title: "PATCH /notifications/:id/read",
+    desc: "Endpoint para marcar uma notificação como lida. Validar que a notificação pertence ao usuário autenticado. Atualizar campo read_at. Retornar 204 em sucesso.",
+    answer: "AFK",
+    explanation: "✓ AFK correto. CRUD simples com regra de autorização clara, contrato de API definido no PRD. Sem decisões abertas."
+  },
+  {
+    title: "Definir retry policy para notificações críticas",
+    desc: "O PRD menciona retentativas em caso de falha de entrega, mas não definiu quantas tentativas, o intervalo de backoff, ou o que acontece no dead letter queue.",
+    answer: "HITL",
+    explanation: "✓ HITL correto. Ambiguidade não resolvida no PRD. Esta issue deveria ter sido capturada pelo /grill — antes de executar, o humano precisa decidir a policy."
+  }
+];
+
+let current = 0, score = 0;
+const results = new Array(cards.length).fill(null);
+
+function renderDots() {
+  const el = document.getElementById('dots');
+  el.innerHTML = cards.map((_, i) => {
+    const cls = results[i] === true ? 'correct' : results[i] === false ? 'wrong' : i === current ? 'current' : '';
+    return `<div class="dot ${cls}"></div>`;
+  }).join('');
+}
+
+function renderCard() {
+  if (current >= cards.length) {
+    document.getElementById('cls-card').innerHTML = `<div style="text-align:center; padding: 1rem; font-family: 'Helvetica Neue', sans-serif;">
+      <strong style="font-size: 1rem;">${score}/${cards.length} corretas</strong><br>
+      <span style="font-size: 0.85rem; color: var(--muted);">${score === cards.length ? 'Perfeito! Você dominou a classificação HITL/AFK.' : score >= 4 ? 'Bom resultado. Revise os casos que errou.' : 'Revise os critérios HITL/AFK e tente novamente.'}</span>
+    </div>`;
+    document.getElementById('btn-hitl').disabled = true;
+    document.getElementById('btn-afk').disabled  = true;
+    return;
+  }
+  const c = cards[current];
+  document.getElementById('cls-title').textContent = c.title;
+  document.getElementById('cls-desc').textContent  = c.desc;
+  document.getElementById('cls-feedback').textContent = '';
+  document.getElementById('cls-score').textContent = `${current + 1} de ${cards.length}`;
+  document.getElementById('btn-hitl').disabled = false;
+  document.getElementById('btn-afk').disabled  = false;
+  renderDots();
+}
+
+function classify(choice) {
+  const c = cards[current];
+  const correct = choice === c.answer;
+  results[current] = correct;
+  if (correct) score++;
+
+  const fb = document.getElementById('cls-feedback');
+  fb.textContent = c.explanation;
+  fb.style.color = correct ? 'var(--success)' : 'var(--error)';
+
+  document.getElementById('btn-hitl').disabled = true;
+  document.getElementById('btn-afk').disabled  = true;
+  renderDots();
+
+  setTimeout(() => {
+    current++;
+    renderCard();
+  }, 2000);
+}
+
+renderCard();
+</script>
+</body>
+</html>

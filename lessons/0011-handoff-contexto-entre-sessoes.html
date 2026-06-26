@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 11 — /handoff: Contexto Entre Sessões</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Before / After ─── */
+    .split-view {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .sv-panel { padding: 1rem 1.1rem; }
+    .sv-panel + .sv-panel { border-left: 1px solid var(--border); }
+    .sv-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .sv-bad  { color: #991b1b; }
+    .sv-good { color: #166534; }
+    .sv-panel.bad-bg  { background: #fff5f5; }
+    .sv-panel.good-bg { background: #f0fdf4; }
+    .sv-body { font-size: 0.85rem; line-height: 1.7; }
+
+    /* ─── Lost context cards ─── */
+    .lost-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin: 1.5rem 0;
+    }
+    .lost-card {
+      border: 1.5px solid #fecaca;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .lost-head {
+      padding: 0.45rem 0.9rem;
+      background: #fff5f5;
+      border-bottom: 1px solid #fecaca;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #991b1b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .lost-body {
+      padding: 0.75rem 0.9rem;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    .lost-example {
+      margin-top: 0.5rem;
+      background: var(--code-bg);
+      border-radius: 5px;
+      padding: 0.4rem 0.65rem;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ─── Handoff doc example ─── */
+    .handoff-doc {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .hd-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 1rem;
+      background: #1e1e2e;
+      border-bottom: 1px solid #313244;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.8rem;
+      color: #89dceb;
+    }
+    .hd-body { padding: 1.1rem 1.25rem; font-size: 0.85rem; line-height: 1.8; }
+    .hd-section {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-top: 1rem;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+    .hd-section:first-child { margin-top: 0; }
+    .hd-item { margin-left: 1.2rem; font-size: 0.84rem; line-height: 1.7; }
+    .hd-item li { list-style: disc; margin-bottom: 0.15rem; }
+    .hd-missing {
+      background: #fef9c3;
+      border: 1.5px dashed #f59e0b;
+      border-radius: 5px;
+      padding: 0.5rem 0.8rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.82rem;
+      color: #92400e;
+      margin-top: 0.5rem;
+    }
+
+    /* ─── Triage game ─── */
+    .triage-game {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .tg-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tg-body { padding: 1.25rem; }
+    .tg-doc {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 0.84rem;
+      line-height: 1.7;
+      margin-bottom: 1rem;
+    }
+    .tg-question {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 0.75rem;
+    }
+    .tg-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .tg-btn {
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.83rem;
+      text-align: left;
+      line-height: 1.4;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .tg-btn:hover  { border-color: var(--accent); background: var(--accent-light); }
+    .tg-btn.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .tg-btn.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .tg-btn.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.55; }
+    .tg-feedback {
+      margin-top: 0.75rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      min-height: 1.4rem;
+    }
+    .tg-progress {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .tg-score {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    @media (max-width: 560px) {
+      .split-view  { grid-template-columns: 1fr; }
+      .lost-grid   { grid-template-columns: 1fr; }
+      .tg-options  { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 11 · Handoff</span>
+    <h1><code>/handoff</code>: Contexto Entre Sessões</h1>
+    <p class="lesson-subtitle">Como preservar as decisões load-bearing quando o contexto acaba, quando você troca de tarefa, ou quando outro dev precisa continuar o trabalho.</p>
+  </header>
+
+  <!-- ─── THE PROBLEM ─── -->
+  <h2>O Problema de Contexto</h2>
+
+  <p>Uma sessão longa de <code>/grill-with-docs</code> ou <code>/to-prd</code> pode durar uma hora. Nela, 6 decisões foram tomadas, 4 alternativas foram rejeitadas, e 3 constraints surgiram no meio da conversa. Quando o contexto acaba — ou quando você abre uma nova sessão amanhã — essas decisões estão na memória da conversa, não nos artefatos.</p>
+
+  <p>O próximo agente (ou o próximo dev) começa do zero e vai <strong>sugerir exatamente o que já foi rejeitado</strong>, sem saber por quê.</p>
+
+  <div class="split-view">
+    <div class="sv-panel bad-bg">
+      <div class="sv-label sv-bad">✗ Sem /handoff</div>
+      <div class="sv-body">
+        Nova sessão. Dev B abre o ticket de auditoria_nfe. Agente sugere: "Podemos usar um módulo Delphi embutido no ERP para evitar dependência externa." Já foi rejeitado. Dev B não sabe. Passa 40 min reconsiderando uma decisão encerrada.
+      </div>
+    </div>
+    <div class="sv-panel good-bg">
+      <div class="sv-label sv-good">✓ Com /handoff</div>
+      <div class="sv-body">
+        Nova sessão carrega o handoff. Agente lê: "Módulo Delphi rejeitado (ADR 0001) — deployment independente é requisito inegociável." Segue em frente. Contexto preservado em segundos, não redescoberto em horas.
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── HANDOFF VS COMPACT ─── -->
+  <h2>Handoff vs. Compact — A Diferença</h2>
+
+  <p>O Claude Code já tem compactação automática de contexto. O <code>/handoff</code> é diferente:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; font-size: 0.86rem;">
+    <div style="border: 1.5px solid var(--border); border-radius: 8px; padding: 1rem;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; display: block; margin-bottom: 0.5rem;">Compact (automático)</strong>
+      <ul style="margin-left: 1.1rem; line-height: 1.8;">
+        <li>Resume tudo na mesma sessão</li>
+        <li>Preserva o fio da conversa</li>
+        <li>Não gera arquivo externo</li>
+        <li>Usa quando o contexto enche no meio do trabalho</li>
+      </ul>
+    </div>
+    <div style="border: 1.5px solid var(--accent); border-radius: 8px; padding: 1rem; background: var(--accent-light);">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; display: block; margin-bottom: 0.5rem;">Handoff (explícito)</strong>
+      <ul style="margin-left: 1.1rem; line-height: 1.8;">
+        <li>Gera um arquivo markdown no temp dir</li>
+        <li>Captura a <em>fatia</em> relevante para a próxima tarefa</li>
+        <li>Outro dev ou outra sessão o carrega explicitamente</li>
+        <li>Usa quando há transferência intencional de trabalho</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ─── WHAT GETS LOST ─── -->
+  <h2>O que o Handoff Padrão Perde</h2>
+
+  <p>A primeira versão de um handoff parece completa mas captura ~50% do contexto load-bearing. Há quatro categorias que somem silenciosamente:</p>
+
+  <div class="lost-grid">
+    <div class="lost-card">
+      <div class="lost-head">Alternativas rejeitadas</div>
+      <div class="lost-body">
+        Decisões que foram consideradas e descartadas. O próximo agente não sabe o que não foi feito — e pode sugerir exatamente isso.
+        <div class="lost-example">
+          "Módulo Delphi" rejeitado<br>
+          "API REST intermediária" rejeitada<br>
+          (sem registro → redescoberto)
+        </div>
+      </div>
+    </div>
+    <div class="lost-card">
+      <div class="lost-head">Constraints emergentes</div>
+      <div class="lost-body">
+        Restrições que apareceram no meio da discussão com "exceto quando..." ou "a não ser que...". Não cabem em bullets limpos.
+        <div class="lost-example">
+          "Exceto NFS-e de prestador PF<br>
+          onde CNPJ_CPF tem 11 dígitos"<br>
+          (contexto mid-conversa → perdido)
+        </div>
+      </div>
+    </div>
+    <div class="lost-card">
+      <div class="lost-head">Sutilezas de decisão</div>
+      <div class="lost-body">
+        Uma decisão com nuances que surgiram no refinamento. O bullet captura a decisão final mas não o "por quê específico".
+        <div class="lost-example">
+          "append-only" ← capturado<br>
+          "porque audit trail é auditado<br>
+          externamente" ← perdido
+        </div>
+      </div>
+    </div>
+    <div class="lost-card">
+      <div class="lost-head">Estado em progresso</div>
+      <div class="lost-body">
+        Em tarefas AFK interrompidas: qual teste estava escrito, qual hipótese estava sendo testada, qual arquivo foi editado por último.
+        <div class="lost-example">
+          issue #52 — RED escrito<br>
+          testando H2 do /diagnose<br>
+          (sessão caiu → contexto zero)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── THE TEST ─── -->
+  <h2>O Teste do Handoff</h2>
+
+  <p>Antes de fechar o handoff, o <code>/handoff</code> skill faz uma pergunta:</p>
+
+  <div class="callout">
+    <div class="callout-title">"Se um agente fresco começasse só com este documento, o que ele precisaria perguntar de volta?"</div>
+    <p>Qualquer resposta não-nula significa que o handoff está incompleto. O agente incorpora essas respostas antes de finalizar. É o equivalente ao grill aplicado ao próprio handoff.</p>
+  </div>
+
+  <p>Para garantir que alternativas rejeitadas sobrevivem, o skill também re-escaneia a conversa procurando frases como <em>"mas"</em>, <em>"exceto"</em>, <em>"a não ser que"</em> — essas marcam constraints que não cabem em bullets limpos.</p>
+
+  <!-- ─── EXAMPLE HANDOFF ─── -->
+  <h2>Exemplo: Handoff da Sessão auditoria_nfe</h2>
+
+  <p>Como ficaria o handoff após o grill do módulo de auditoria:</p>
+
+  <div class="handoff-doc">
+    <div class="hd-tab">📋 handoff-auditoria-nfe-2026-06-25.md (temp dir)</div>
+    <div class="hd-body">
+
+      <div class="hd-section">Contexto carregado de</div>
+      <div class="hd-item"><ul>
+        <li>PRD: <code>docs/prd-auditoria-nfe.md</code></li>
+        <li>ADRs: <code>docs/adr/0001-standalone-python.md</code>, <code>docs/adr/0002-append-only.md</code></li>
+        <li>Issues abertas: #48–#59 no GitHub</li>
+      </ul></div>
+
+      <div class="hd-section">Decisões em vigor</div>
+      <div class="hd-item"><ul>
+        <li>App Python standalone com PySide6 — não módulo Delphi</li>
+        <li>Trilha append-only — não sobrescreve registros anteriores</li>
+        <li>Export Excel por padrão, CSV no diálogo — não só CSV</li>
+        <li>NM_RESPONSAVEL via <code>v$session</code> — não campo digitado</li>
+        <li>Cancelamento após processo atual — não interrompimento imediato</li>
+      </ul></div>
+
+      <div class="hd-section">⚠ Alternativas rejeitadas — não reabrir sem novo contexto</div>
+      <div class="hd-item"><ul>
+        <li><strong>Módulo Delphi:</strong> rejeitado — deployment independente é inegociável (ops sem acesso ao repositório Delphi)</li>
+        <li><strong>API REST intermediária:</strong> rejeitada — overhead de infraestrutura sem benefício para usuário único</li>
+        <li><strong>Sobrescrever trilha:</strong> rejeitado — compliance exige histórico imutável para auditoria externa</li>
+        <li><strong>Campo NM_RESPONSAVEL digitável:</strong> rejeitado — confiabilidade: usuário pode digitar o nome errado</li>
+      </ul></div>
+
+      <div class="hd-section">Constraints que surgiram mid-sessão</div>
+      <div class="hd-item"><ul>
+        <li>NFS-e de prestador PF tem CNPJ_CPF com 11 dígitos — normalizar antes de comparar</li>
+        <li>Imposto CBS e IBS são informativos (N/A) — presentes na NFS-e sem contraparte ERP</li>
+        <li>VL_PROCESSO e valor_nfs devem ser comparados com 2 casas decimais</li>
+      </ul></div>
+
+      <div class="hd-section">Estado atual</div>
+      <div class="hd-item">
+        Issues #48–#51 (HITL) pendentes de aprovação humana.<br>
+        Issues #52–#59 (AFK) prontas para execução pelo agente.<br>
+        Próxima: #52 — modelo de dados SQLite com campo NM_RESPONSAVEL.
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── TRIAGE GAME ─── -->
+  <h2>Exercício: Triagem de Handoff</h2>
+
+  <p>Você recebeu um handoff parcial. Identifique o que está faltando em cada trecho.</p>
+
+  <div class="triage-game">
+    <div class="tg-header">
+      <span>Triagem de handoff incompleto</span>
+      <span class="tg-progress" id="tg-progress">1 de 5</span>
+    </div>
+    <div class="tg-body">
+      <div class="tg-doc" id="tg-doc"></div>
+      <div class="tg-question" id="tg-question"></div>
+      <div class="tg-options" id="tg-options"></div>
+      <div class="tg-feedback" id="tg-feedback"></div>
+      <div class="tg-score" id="tg-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual é a diferença principal entre Compact e Handoff?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Compact é automático e não gera arquivo externo — Handoff é explícito e gera um .md no temp dir.">
+          Compact gera um arquivo markdown; Handoff resume no mesmo contexto
+        </button>
+        <button class="option" data-wrong="Não. A distinção não é sobre custo computacional — é sobre o propósito e o destino do output.">
+          Compact usa menos tokens; Handoff preserva mais contexto usando mais tokens
+        </button>
+        <button class="option" data-explanation="✓ Correto! Compact resume tudo na mesma sessão quando o contexto enche. Handoff captura a fatia relevante para transferência intencional — outro dev, outra sessão, ou exploração paralela.">
+          Compact resume a sessão atual; Handoff gera um documento para transferência intencional de contexto
+        </button>
+        <button class="option" data-wrong="Não. Handoff não é um resumo do Compact — são mecanismos diferentes com propósitos diferentes.">
+          Compact é o passo 1; Handoff é o resumo do Compact para compartilhar com o time
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Por que "alternativas rejeitadas" são a categoria mais crítica a preservar no handoff?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! O próximo agente não sabe o que foi considerado e descartado. Sem registro, vai sugerir exatamente o que já foi rejeitado — levando o time a rediscutir decisões encerradas.">
+          Porque o próximo agente não tem histórico da sessão e vai sugerir o que já foi rejeitado, reabrindo decisões encerradas
+        </button>
+        <button class="option" data-wrong="Não. Alternativas rejeitadas são para contexto de decisão, não para documentação técnica de arquitetura — para isso existem os ADRs.">
+          Porque precisam ser documentadas no CONTEXT.md para o glossário de domínio do projeto
+        </button>
+        <button class="option" data-wrong="Não. A questão não é sobre auditoria de processo — é sobre evitar redescoberta ineficiente de decisões.">
+          Porque o gerente de produto precisa saber quais alternativas foram consideradas antes de aprovar o PRD
+        </button>
+        <button class="option" data-wrong="Não. Alternativas rejeitadas não viram ADRs automaticamente — só se envolvem decisão difícil de reverter + trade-off real + surpreendente sem contexto.">
+          Porque alternativas rejeitadas sempre viram ADRs e precisam de arquivo separado em docs/adr/
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">3. O teste "se um agente fresco começasse só com este documento, o que precisaria perguntar?" serve para quê?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O teste não é para validar o formato do documento — é para detectar contexto load-bearing que falta.">
+          Verificar se o documento segue o template correto de handoff do SKILL.md
+        </button>
+        <button class="option" data-wrong="Não. O teste não é para calcular tokens — é para detectar gaps de contexto que fariam o próximo agente precisar reconstruir decisões.">
+          Calcular quantos tokens o handoff vai usar na próxima sessão
+        </button>
+        <button class="option" data-wrong="Não. O teste não produz perguntas para o usuário — produz seções a preencher antes de o handoff ser finalizado.">
+          Gerar uma lista de perguntas para o dev responder antes de começar a próxima sessão
+        </button>
+        <button class="option" data-explanation="✓ Correto! Qualquer gap identificado pelo teste é incorporado ao handoff antes de finalizar. É o /grill aplicado ao próprio documento — garante que o handoff sobrevive ao contexto zero de um agente fresco.">
+          Detectar contexto load-bearing ausente e incorporá-lo ao handoff antes de finalizar
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">4. Quando usar /handoff em vez de simplesmente continuar a sessão?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A frequência certa não é por sprint — é por transferência de trabalho: quando há mudança intencional de quem ou o quê continua a tarefa.">
+          Uma vez por sprint, para registrar o progresso do time no repositório
+        </button>
+        <button class="option" data-explanation="✓ Correto! Handoff é para transferência intencional: outro dev assume, você abre uma sessão paralela para explorar uma side-quest, ou precisa preservar o contexto antes que o agente perca a thread.">
+          Quando há transferência intencional — outro dev assume, sessão paralela para exploração, ou risco de perder a thread
+        </button>
+        <button class="option" data-wrong="Não. Quando o contexto enche no meio da sessão, Compact é o mecanismo correto — Handoff é para transferência intencional, não para gestão de contexto reativo.">
+          Sempre que o contexto da sessão atingir 80% da capacidade máxima
+        </button>
+        <button class="option" data-wrong="Não. /handoff não substitui os ADRs — eles têm propósitos diferentes. ADR é para decisões arquiteturais permanentes; handoff é estado temporário de trabalho em progresso.">
+          Toda vez que uma decisão arquitetural for tomada, como alternativa aos ADRs
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes:</strong>
+      <a href="https://deepwiki.com/mattpocock/skills/8.1-handoff-documents" target="_blank">DeepWiki — Handoff Documents</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/handoff/SKILL.md" target="_blank">handoff/SKILL.md (GitHub)</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/issues/186" target="_blank">Issue #186: load-bearing context</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0010-diagnose-debugging-estruturado.html">← Lição 10: /diagnose</a>
+      · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet completo →</a>
+    </p>
+    <div class="teacher-nudge">
+      Está com uma sessão longa de planejamento que precisa continuar amanhã? Rode <code>/handoff</code> antes de fechar — o contexto de hoje é o ponto de partida de amanhã.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Triage game ──────────────────────────────────────────────────────
+const triageItems = [
+  {
+    doc: 'Handoff da sessão auditoria_nfe:\n\n• App Python standalone com PySide6\n• Trilha append-only\n• Export Excel por padrão\n• NM_RESPONSAVEL via v$session\n• Issues #48–#59 abertas no GitHub',
+    question: 'O que está faltando neste handoff?',
+    options: [
+      'Nada — o handoff está completo com as decisões e o estado das issues',
+      'Alternativas rejeitadas (módulo Delphi, API REST, sobrescrever trilha) e constraints mid-sessão (PF com 11 dígitos, CBS/IBS como N/A)',
+      'A lista de arquivos modificados na última sessão e os commits feitos',
+      'As estimativas de esforço de cada issue e o prazo do sprint',
+    ],
+    correct: 1,
+    explanation: 'Faltam as alternativas rejeitadas e as constraints emergentes. Sem elas, o próximo agente pode sugerir "módulo Delphi" sem saber que foi descartado — e não vai normalizar CNPJ de PF corretamente.',
+  },
+  {
+    doc: 'Handoff — issue #52 (AFK):\n\n• Objetivo: criar modelo SQLite com NM_RESPONSAVEL\n• Decisão: coluna TEXT, não FK\n• Status: RED escrito, testando H2\n• Arquivo editado: src/db/schema.py',
+    question: 'O agente fresco que carregar este handoff vai precisar perguntar algo?',
+    options: [
+      'Não — o estado está completo: objetivo, decisão, fase do TDD e arquivo',
+      'Sim — qual era a H2 sendo testada (o handoff diz "testando H2" mas não descreve a hipótese)',
+      'Sim — qual é a conexão string do banco SQLite de desenvolvimento',
+      'Sim — quem é o dev responsável pela issue #52',
+    ],
+    correct: 1,
+    explanation: '"Testando H2" sem descrever a hipótese é contexto perdido. O próximo agente não sabe o que H2 prediz — vai reconstruir todas as hipóteses do zero.',
+  },
+  {
+    doc: 'Handoff de planejamento:\n\n• Decisão: ordenar issues por dependência (blockers primeiro)\n• Mas: issue #53 depende de #52, mas pode começar o schema em paralelo\n• Exceto quando: o migration script precisar do schema final de #52',
+    question: 'Este trecho contém que tipo de contexto load-bearing?',
+    options: [
+      'Alternativa rejeitada — "schema em paralelo" foi considerado e descartado',
+      'Constraint emergente — a exceção "exceto quando o migration script precisar do schema final" marca um limite não-óbvio',
+      'Estado em progresso — o schema de #52 está em desenvolvimento',
+      'Sutileza de decisão — a ordenação por dependência tem um nuance específico',
+    ],
+    correct: 1,
+    explanation: 'Exato: "exceto quando..." é a marca de uma constraint emergente. Se o handoff registrar só "schema em paralelo", o próximo agente vai aplicar isso sem a exceção — e o migration script vai quebrar.',
+  },
+  {
+    doc: 'Handoff rápido após grill:\n\n• Seam de teste: QThread com progress signal\n• Cancelamento: após processo atual, não imediato\n• Alternativas rejeitadas: cancelamento imediato rejeitado',
+    question: 'O que ainda pode estar faltando segundo o teste do handoff?',
+    options: [
+      'O handoff está completo — tem decisão, seam e alternativa rejeitada',
+      'O motivo pelo qual cancelamento imediato foi rejeitado — "rejeitado" sem justificativa pode ser reaberto',
+      'A lista de todos os testes que precisam ser escritos para o QThread',
+      'O nome do dev que fez o grill e a data da sessão',
+    ],
+    correct: 1,
+    explanation: '"Rejeitado" sem o motivo é metade do contexto. Se o motivo for "deixa processos Oracle em estado inconsistente", o próximo dev sabe que é uma decisão de segurança — inegociável. Sem o motivo, parece preferência.',
+  },
+  {
+    doc: 'Handoff de side-quest:\n\n• Saindo da sessão principal (to-prd auditoria_nfe)\n• Explorando: como v$session retorna NM_RESPONSAVEL sem senha\n• Carregue de volta quando: confirmar que thin mode expõe v$session',
+    question: 'Este é um uso correto do /handoff para exploração paralela?',
+    options: [
+      'Não — handoff só deve ser usado para transferir trabalho para outro dev, não para exploração própria',
+      'Sim — /handoff permite abrir uma side-quest sem perder o contexto da sessão principal; o resultado volta referenciado',
+      'Não — exploração de v$session deveria ser uma issue HITL, não uma side-quest',
+      'Sim — mas deveria salvar no workspace, não no temp dir, para o time acessar',
+    ],
+    correct: 1,
+    explanation: 'Uso correto: o /handoff permite "sair" para explorar uma questão técnica sem abandonar a sessão de planejamento principal. O resultado da exploração volta como referência — o temp dir é intencional (contexto temporário, não artefato permanente).',
+  },
+];
+
+let tg_i = 0, tg_correct = 0;
+
+function renderTriage() {
+  if (tg_i >= triageItems.length) {
+    document.getElementById('tg-doc').textContent = '';
+    document.getElementById('tg-question').textContent = '';
+    document.getElementById('tg-options').innerHTML = '';
+    document.getElementById('tg-progress').textContent = '';
+    const s = document.getElementById('tg-score');
+    s.style.display = 'block';
+    const pct = Math.round(tg_correct / triageItems.length * 100);
+    s.textContent = `${tg_correct}/${triageItems.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — você sabe o que um handoff precisa ter.' : 'Revise as categorias de contexto perdido.'}`;
+    return;
+  }
+
+  const item = triageItems[tg_i];
+  document.getElementById('tg-progress').textContent = `${tg_i + 1} de ${triageItems.length}`;
+  document.getElementById('tg-doc').textContent = item.doc;
+  document.getElementById('tg-question').textContent = item.question;
+  document.getElementById('tg-feedback').textContent = '';
+
+  const opts = document.getElementById('tg-options');
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tg-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      const isCorrect = i === item.correct;
+      if (isCorrect) { btn.classList.add('correct'); tg_correct++; }
+      else {
+        btn.classList.add('wrong');
+        opts.children[item.correct].classList.add('reveal');
+      }
+      opts.querySelectorAll('.tg-btn').forEach(b => {
+        if (!b.classList.contains('correct') && !b.classList.contains('wrong') && !b.classList.contains('reveal'))
+          b.style.pointerEvents = 'none';
+      });
+      const fb = document.getElementById('tg-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + item.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { tg_i++; renderTriage(); }, 2600);
+    });
+    opts.appendChild(btn);
+  });
+}
+
+renderTriage();
+</script>
+</body>
+</html>

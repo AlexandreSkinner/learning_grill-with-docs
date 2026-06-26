@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 10 — /diagnose: Debugging Estruturado</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Phase strip ─── */
+    .phase-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0;
+      margin: 1.5rem 0;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .ps-cell {
+      padding: 0.7rem 0.6rem;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .ps-cell:last-child { border-right: none; }
+    .ps-cell:hover { background: var(--accent-light); }
+    .ps-cell.active { background: var(--accent-light); border-bottom: 3px solid var(--accent); }
+    .ps-num {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+    .ps-name {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: block;
+    }
+
+    .phase-detail {
+      border: 1.5px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      border-top: none;
+      padding: 1.25rem;
+      margin-top: -1.5px;
+      min-height: 160px;
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+    .pd-title {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+    .pd-rule {
+      background: var(--code-bg);
+      border-left: 3px solid var(--accent);
+      padding: 0.5rem 0.8rem;
+      border-radius: 0 5px 5px 0;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.82rem;
+      margin: 0.75rem 0;
+    }
+    .pd-trap {
+      background: #fff5f5;
+      border: 1px solid #fecaca;
+      border-radius: 5px;
+      padding: 0.5rem 0.8rem;
+      font-size: 0.82rem;
+      color: #991b1b;
+      margin-top: 0.5rem;
+    }
+    .pd-trap strong { color: #7f1d1d; }
+
+    /* ─── Hypothesis template ─── */
+    .hyp-template {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 2;
+      margin: 1.25rem 0;
+    }
+    .ht-if   { color: #2563eb; font-weight: 700; }
+    .ht-then { color: #7c3aed; font-weight: 700; }
+    .ht-slot {
+      display: inline-block;
+      background: white;
+      border: 1.5px dashed var(--border);
+      border-radius: 4px;
+      padding: 0 0.5rem;
+      color: var(--muted);
+      font-style: italic;
+      min-width: 180px;
+    }
+
+    /* ─── Phase classifier game ─── */
+    .classifier {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .cls-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .cls-body { padding: 1.25rem; }
+    .cls-action {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    .cls-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .cls-chip {
+      padding: 0.35rem 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: white;
+    }
+    .cls-chip:hover  { border-color: var(--accent); background: var(--accent-light); }
+    .cls-chip.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .cls-chip.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .cls-chip.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.5; }
+    .cls-feedback {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      min-height: 1.4rem;
+    }
+    .cls-progress {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.5rem;
+    }
+    .cls-score {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ─── Feedback loop quality ─── */
+    .loop-criteria {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    .lc-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .lc-head {
+      padding: 0.45rem 0.75rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+    .lc-head.red-cap  { background: #fee2e2; color: #991b1b; }
+    .lc-head.determ   { background: #dbeafe; color: #1e40af; }
+    .lc-head.fast     { background: #dcfce7; color: #166534; }
+    .lc-body { padding: 0.65rem 0.75rem; font-size: 0.83rem; line-height: 1.6; }
+
+    @media (max-width: 580px) {
+      .phase-strip { grid-template-columns: repeat(3, 1fr); }
+      .loop-criteria { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 10 · Debug</span>
+    <h1><code>/diagnose</code>: Debugging Estruturado</h1>
+    <p class="lesson-subtitle">O loop de 6 fases que impede o agente — e você — de pular direto para uma hipótese antes de ter evidência.</p>
+  </header>
+
+  <!-- ─── THE CORE MISTAKE ─── -->
+  <h2>O Erro que o /diagnose Previne</h2>
+
+  <p>Sem processo, o debugging com AI segue um padrão destrutivo: você descreve o bug, o agente lê o código por 30 segundos e propõe uma mudança. Às vezes acerta. Na maioria das vezes, você passa 2 horas aplicando "fixes" que não resolvem nada porque ninguém confirmou a causa.</p>
+
+  <div class="callout">
+    <div class="callout-title">O princípio central</div>
+    <p>"Se você tem um sinal pass/fail determinístico e rápido para o bug, você <em>vai</em> encontrar a causa — bisseção, teste de hipóteses e instrumentação dependem desse sinal. Se não tem, nenhuma quantidade de leitura de código vai salvar você."</p>
+    <p style="margin-top: 0.5rem; font-size: 0.83rem; color: var(--muted);">— SKILL.md do diagnosing-bugs</p>
+  </div>
+
+  <p>A Fase 1 do <code>/diagnose</code> existe por isso: antes de qualquer hipótese, você constrói o loop de feedback. O agente fica proibido de propor um fix antes disso.</p>
+
+  <!-- ─── 6 PHASES INTERACTIVE ─── -->
+  <h2>As 6 Fases — Clique para Explorar</h2>
+
+  <div class="phase-strip" id="phase-strip">
+    <div class="ps-cell active" onclick="showPhase(0)"><span class="ps-num">01</span><span class="ps-name">Reproduzir</span></div>
+    <div class="ps-cell" onclick="showPhase(1)"><span class="ps-num">02</span><span class="ps-name">Minimizar</span></div>
+    <div class="ps-cell" onclick="showPhase(2)"><span class="ps-num">03</span><span class="ps-name">Hipotetizar</span></div>
+    <div class="ps-cell" onclick="showPhase(3)"><span class="ps-num">04</span><span class="ps-name">Instrumentar</span></div>
+    <div class="ps-cell" onclick="showPhase(4)"><span class="ps-num">05</span><span class="ps-name">Corrigir</span></div>
+    <div class="ps-cell" onclick="showPhase(5)"><span class="ps-num">06</span><span class="ps-name">Regredir</span></div>
+  </div>
+
+  <div class="phase-detail" id="phase-detail"></div>
+
+  <!-- ─── FEEDBACK LOOP QUALITY ─── -->
+  <h2>O Loop de Feedback: 3 Critérios</h2>
+
+  <p>Na Fase 1, o loop precisa satisfazer três condições simultaneamente. Se qualquer uma falhar, o diagnóstico não vai funcionar:</p>
+
+  <div class="loop-criteria">
+    <div class="lc-card">
+      <div class="lc-head red-cap">Red-Capable</div>
+      <div class="lc-body">
+        <p>O loop consegue acionar o código que gera o bug. Um teste que passa quando o bug está presente é inútil.</p>
+        <p style="margin-top: 0.5rem; font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--muted);">Ex.: query de auditoria com NFS-e que diverge de valor, não com NFS-e que já está OK.</p>
+      </div>
+    </div>
+    <div class="lc-card">
+      <div class="lc-head determ">Determinístico</div>
+      <div class="lc-body">
+        <p>Mesmo resultado em toda execução. Bug que aparece "às vezes" precisa ser tornado determinístico antes de tudo.</p>
+        <p style="margin-top: 0.5rem; font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--muted);">Ex.: se depende de estado do banco, populate o estado na fixture.</p>
+      </div>
+    </div>
+    <div class="lc-card">
+      <div class="lc-head fast">Rápido</div>
+      <div class="lc-body">
+        <p>Segundos, não minutos. Um loop de 5 min cria 50 min de espera para testar 10 hipóteses.</p>
+        <p style="margin-top: 0.5rem; font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--muted);">Ex.: isole a query problemática em um script Python, não rode o app inteiro.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── HYPOTHESIS FORMAT ─── -->
+  <h2>O Formato de Hipótese</h2>
+
+  <p>Na Fase 3, o agente gera 3–5 hipóteses antes de testar qualquer uma. Cada hipótese precisa ser <strong>falsificável</strong> — deve prever o que vai mudar se a hipótese for verdadeira:</p>
+
+  <div class="hyp-template">
+    <span class="ht-if">Se</span> <span class="ht-slot">a causa X</span>,<br>
+    <span class="ht-then">então</span> <span class="ht-slot">o sintoma Y vai aparecer/desaparecer</span>.
+  </div>
+
+  <p>Exemplo concreto do projeto <code>auditoria_nfe</code>:</p>
+
+  <div style="background: var(--code-bg); border: 1.5px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; font-size: 0.85rem; line-height: 2; margin: 1rem 0;">
+    <strong>Bug:</strong> Status do Processo aparece como "Divergente" quando todos os campos mostram "OK".<br><br>
+    <strong>H1:</strong> <em>Se</em> há um campo com Status "Divergente" que está sendo filtrado do relatório master, <em>então</em> adicionar o campo ao SELECT vai revelar o divergente oculto.<br>
+    <strong>H2:</strong> <em>Se</em> a lógica de status do Processo está usando OR em vez de AND nos campos, <em>então</em> inserir um processo com todos os campos OK deve retornar "OK" — e hoje retorna "Divergente".<br>
+    <strong>H3:</strong> <em>Se</em> o campo VL_PROCESSO está sendo comparado sem normalização de casas decimais, <em>então</em> formatar ambos os lados para 2 casas deve resolver a divergência.
+  </div>
+
+  <p>Note: cada hipótese tem um experimento direto. O agente testa da mais fácil de falsificar para a mais complexa.</p>
+
+  <!-- ─── CONNECTION TO TDD ─── -->
+  <h2>A Conexão com o /tdd</h2>
+
+  <p>A Fase 5 e a Fase 6 são essencialmente o ciclo Red-Green do TDD aplicado ao bug:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.25rem 0; font-size: 0.87rem;">
+    <div style="border: 1.5px solid #fecaca; border-radius: 8px; padding: 1rem; background: #fff5f5;">
+      <strong style="color: #991b1b; display: block; margin-bottom: 0.4rem;">Fase 5 — Corrigir (RED → GREEN)</strong>
+      <p>Transforme a Fase 2 (repro mínimo) num teste que falha. Veja o RED. Aplique o fix. Veja o GREEN.</p>
+      <p style="margin-top: 0.4rem;">Não aplique o fix sem o teste falhando primeiro — isso é o que garante que o fix é real, não acidental.</p>
+    </div>
+    <div style="border: 1.5px solid #86efac; border-radius: 8px; padding: 1rem; background: #f0fdf4;">
+      <strong style="color: #166534; display: block; margin-bottom: 0.4rem;">Fase 6 — Regressão (pipeline completa)</strong>
+      <p>Re-execute o loop da Fase 1 contra o cenário original — não só o repro mínimo. Garante que o fix não quebrou nada além do bug corrigido.</p>
+    </div>
+  </div>
+
+  <!-- ─── PHASE CLASSIFIER GAME ─── -->
+  <h2>Exercício: Qual Fase?</h2>
+
+  <p>Para cada ação de debugging, identifique a fase correta.</p>
+
+  <div class="classifier">
+    <div class="cls-header">Classificador de fases do /diagnose</div>
+    <div class="cls-body">
+      <div class="cls-progress" id="cls-progress">1 de 6</div>
+      <div class="cls-action" id="cls-action"></div>
+      <div class="cls-chips" id="cls-chips"></div>
+      <div class="cls-feedback" id="cls-feedback"></div>
+      <div class="cls-score" id="cls-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Por que o /diagnose proíbe levantar hipóteses antes de construir o loop de feedback?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O motivo não é sobre ordem de documentação — é sobre como o processo de investigação funciona sem evidência.">
+          Porque hipóteses sem evidência não podem ser documentadas no CONTEXT.md
+        </button>
+        <button class="option" data-wrong="Não. A proibição não é sobre velocidade — o agente pode levantar hipóteses rapidamente. O problema é que hipóteses sem loop levam a fixes sem confirmação.">
+          Porque o agente levanta hipóteses mais rápido com o loop do que sem ele
+        </button>
+        <button class="option" data-explanation="✓ Correto! Sem o loop, você não tem como falsificar hipóteses — aplica um fix, o bug some por um tempo, aparece de novo. O loop cria o sinal que transforma hipóteses em experimentos verificáveis.">
+          Porque sem o loop você não tem como falsificar as hipóteses — aplica fixes sem saber se a causa foi correta
+        </button>
+        <button class="option" data-wrong="Não. A questão não é sobre número de hipóteses — é sobre ter o mecanismo de verificação antes de testar qualquer uma.">
+          Porque o agente costuma gerar mais hipóteses do que consegue testar em uma sessão
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Um bug aparece apenas na máquina de produção, com dados reais, depois de ~30 min de uso. Qual é o primeiro passo correto?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! Fase 1: antes de qualquer hipótese, torne o bug reproduzível deterministicamente — popule o estado necessário em uma fixture, isole a query, ou encontre o padrão nos dados que dispara o bug.">
+          Fase 1: tornar o bug reproduzível deterministicamente — encontrar o padrão de dados que dispara o bug e criar um cenário isolado
+        </button>
+        <button class="option" data-wrong="Não. Pular direto para hipóteses sem o loop é o erro que o /diagnose previne. 'Aparece depois de 30 min' ainda não é um sinal falsificável.">
+          Fase 3: levantar hipóteses sobre o que muda após 30 min de uso (memória, sessão, locks)
+        </button>
+        <button class="option" data-wrong="Não. Adicionar logs antes do loop é a Fase 4. Sem o loop, você não sabe quais boundaries instrumentar.">
+          Fase 4: adicionar logs no código de produção para capturar o estado após 30 min
+        </button>
+        <button class="option" data-wrong="Não. Minimizar vem depois de reproduzir. Você não pode minimizar o que ainda não reproduz deterministicamente.">
+          Fase 2: minimizar o repro removendo partes do código até o bug desaparecer
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. Na Fase 3, qual é o formato correto para uma hipótese?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Uma lista de possíveis causas sem prever o efeito de cada uma não é falsificável — você não sabe como testar.">
+          Uma lista de possíveis causas, ranqueadas por probabilidade, sem detalhar como testar cada uma
+        </button>
+        <button class="option" data-explanation="✓ Correto! 'Se [X] é a causa, então [Y] vai acontecer.' A segunda parte é o experimento — prevê o que muda se a hipótese for verdadeira, tornando-a falsificável.">
+          "Se [X] é a causa, então [Y] vai acontecer" — a hipótese prediz o efeito do experimento
+        </button>
+        <button class="option" data-wrong="Não. Descrever o sintoma não é uma hipótese — é a definição do bug. A hipótese precisa propor a causa e prever como falsificá-la.">
+          Uma descrição detalhada do sintoma observado e de como ele afeta o usuário
+        </button>
+        <button class="option" data-wrong="Não. Uma proposta de fix direto pula as fases de diagnóstico — é exatamente o padrão que o /diagnose evita.">
+          Uma proposta de fix com o código específico a modificar e os arquivos envolvidos
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Como o /diagnose se conecta ao /tdd?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. /diagnose e /tdd são skills separadas e complementares — o diagnose não substitui o TDD.">
+          O /diagnose substitui o /tdd para correção de bugs — TDD é só para features novas
+        </button>
+        <button class="option" data-wrong="Não. /diagnose não requer /tdd antes — você pode usar /diagnose em qualquer bug, independentemente de como o código foi escrito.">
+          Você só pode usar /diagnose em código que foi escrito com /tdd previamente
+        </button>
+        <button class="option" data-wrong="Não. São skills diferentes com propósitos diferentes — debug não é apenas 'TDD aplicado após o código existir'.">
+          /diagnose é o /tdd aplicado ao código existente — as skills são intercambiáveis para bugs
+        </button>
+        <button class="option" data-explanation="✓ Correto! A Fase 5 do /diagnose usa o repro mínimo (Fase 2) como teste falhando (RED), aplica o fix (GREEN), e a Fase 6 re-executa o loop original — exatamente o ciclo Red-Green-Refactor do TDD aplicado ao bug.">
+          A Fase 5 transforma o repro mínimo em teste RED, aplica o fix para GREEN — o ciclo TDD aplicado ao bug
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md" target="_blank">diagnosing-bugs/SKILL.md (GitHub)</a>
+      ·
+      <a href="https://skillrepo.dev/skills/mattpocock/diagnosing-bugs" target="_blank">SkillRepo — diagnosing-bugs</a>
+      ·
+      <a href="https://deepwiki.com/mattpocock/skills/7-engineering-workflow-skills" target="_blank">DeepWiki — Engineering Workflow</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0009-adaptar-skills-ao-time.html">← Lição 9: Adaptar Skills</a>
+      · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet completo →</a>
+    </p>
+    <div class="teacher-nudge">
+      Tem um bug recorrente no projeto que nunca foi resolvido de vez? Descreva aqui — conduzimos o /diagnose juntos e construímos o loop de feedback.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Phase data ────────────────────────────────────────────────────────
+const phases = [
+  {
+    name: 'Reproduzir',
+    desc: 'Construir o loop de feedback antes de qualquer hipótese.',
+    rule: 'Loop = red-capable + determinístico + rápido (segundos)',
+    detail: 'Se não conseguir reproduzir deterministicamente, nenhuma outra fase funciona. Gaste <strong>tempo desproporcional aqui</strong> — um loop sólido acelera todo o resto.',
+    trap: 'Pular esta fase e ir direto para hipóteses. O agente vai propor fixes que não verificam a causa.',
+  },
+  {
+    name: 'Minimizar',
+    desc: 'Reduzir o repro ao menor cenário que ainda falha.',
+    rule: 'Corte inputs, callers, config, dados — um por vez. Cada elemento que sobrou é load-bearing.',
+    detail: 'O repro mínimo tem dois benefícios: reduz o espaço de hipóteses e já é o teste de regressão da Fase 6.',
+    trap: 'Minimizar demais e cortar algo load-bearing. Re-execute o loop depois de cada corte.',
+  },
+  {
+    name: 'Hipotetizar',
+    desc: 'Gerar 3–5 hipóteses falsificáveis antes de testar qualquer uma.',
+    rule: '"Se [X] é a causa, então [Y] vai acontecer." — toda hipótese prediz um efeito.',
+    detail: 'Ranqueie por facilidade de falsificação, não por probabilidade subjetiva. Teste a mais fácil de falsificar primeiro.',
+    trap: 'Testar hipóteses uma por vez sem ranquear. Você pode gastar horas na hipótese mais difícil quando a mais fácil resolvia.',
+  },
+  {
+    name: 'Instrumentar',
+    desc: 'Adicionar logs nos boundaries que distinguem as hipóteses.',
+    rule: 'Tag único por log (ex: [DIAG-NFS]). Limpeza = um grep.',
+    detail: 'Instrumente nos limites entre os sistemas que as hipóteses divergem — não no meio do código. A instrumentação confirma ou elimina hipóteses, não depura código arbitrário.',
+    trap: 'Espalhar logs por todo o código "para ver o que acontece". Sem direcionamento, os logs viram ruído.',
+  },
+  {
+    name: 'Corrigir',
+    desc: 'Transformar o repro mínimo em teste que falha. Ver RED. Aplicar fix. Ver GREEN.',
+    rule: 'Nunca aplique o fix sem o teste falhando primeiro.',
+    detail: 'Se o teste não falha antes do fix, você não tem como saber se o fix está realmente cobrindo a causa — pode ser um acidente.',
+    trap: 'Aplicar o fix sem o teste. O bug pode voltar de forma diferente e você não terá como detectar.',
+  },
+  {
+    name: 'Regredir',
+    desc: 'Re-executar o loop da Fase 1 contra o cenário original.',
+    rule: 'Não só o repro mínimo — o cenário completo que revelou o bug.',
+    detail: 'O repro mínimo pode estar verde enquanto o cenário original ainda falha de outra forma. A Fase 6 fecha o loop e garante que o fix é real.',
+    trap: 'Considerar o bug resolvido quando o repro mínimo passa. O cenário original pode ter outro caminho para o mesmo bug.',
+  },
+];
+
+function showPhase(i) {
+  document.querySelectorAll('.ps-cell').forEach((c, j) => c.classList.toggle('active', i === j));
+  const p = phases[i];
+  document.getElementById('phase-detail').innerHTML = `
+    <div class="pd-title">${String(i+1).padStart(2,'0')} — ${p.name}</div>
+    <p>${p.desc}</p>
+    <div class="pd-rule">${p.rule}</div>
+    <p>${p.detail}</p>
+    <div class="pd-trap"><strong>Armadilha comum:</strong> ${p.trap}</div>
+  `;
+}
+showPhase(0);
+
+// ─── Classifier game ──────────────────────────────────────────────────
+const clsItems = [
+  {
+    action: 'O dev escreveu um script Python de 10 linhas que executa apenas a query de comparação de impostos com dados fixos de uma NFS-e divergente — e imprime "FALHOU" quando o Status calculado está errado.',
+    correct: 'Reproduzir',
+    explanation: 'Fase 1 (Reproduzir): construiu o loop red-capable, determinístico e rápido — exatamente o que a fase exige antes de qualquer hipótese.',
+  },
+  {
+    action: 'O agente removeu do script todos os impostos exceto o IPI. O bug ainda aparece com só o IPI presente.',
+    correct: 'Minimizar',
+    explanation: 'Fase 2 (Minimizar): cortando elementos um por vez e re-executando o loop — o IPI sozinho é load-bearing para o bug.',
+  },
+  {
+    action: 'O agente adicionou print("[DIAG-IPI] VL_PROCESSO antes da comparação:", val) e print("[DIAG-IPI] valor_nfs após parse:", nfs_val) para ver os valores no momento da comparação.',
+    correct: 'Instrumentar',
+    explanation: 'Fase 4 (Instrumentar): logs com tag única nos boundaries que distinguem as hipóteses de precisão decimal.',
+  },
+  {
+    action: 'O agente propôs 4 hipóteses antes de testar qualquer uma: H1 (precision float), H2 (campo filtrado na query), H3 (IMPOSTO_TIPO ausente), H4 (VL_PROCESSO vs VL_PARCELA). Ranqueou por facilidade de falsificação.',
+    correct: 'Hipotetizar',
+    explanation: 'Fase 3 (Hipotetizar): 3–5 hipóteses ranqueadas antes de testar — o processo correto que evita horas numa hipótese difícil quando a fácil resolvia.',
+  },
+  {
+    action: 'O agente transformou o script da Fase 2 em um teste pytest, executou e viu FAILED (RED). Aplicou round(val, 2) na comparação. Viu PASSED (GREEN).',
+    correct: 'Corrigir',
+    explanation: 'Fase 5 (Corrigir): ciclo RED → GREEN com o repro mínimo como teste — a causa foi confirmada antes do fix ser aplicado.',
+  },
+  {
+    action: 'O agente rodou o script original da Fase 1 (com todos os impostos, dados reais) depois do fix — não só o teste mínimo. Passou.',
+    correct: 'Regredir',
+    explanation: 'Fase 6 (Regredir): re-executou o loop original para garantir que o fix cobre o cenário completo, não só o repro mínimo.',
+  },
+];
+
+const phaseNames = ['Reproduzir','Minimizar','Hipotetizar','Instrumentar','Corrigir','Regredir'];
+let cls_i = 0, cls_correct = 0;
+
+function renderClassifier() {
+  if (cls_i >= clsItems.length) {
+    document.getElementById('cls-action').textContent = '';
+    document.getElementById('cls-chips').innerHTML = '';
+    document.getElementById('cls-progress').textContent = '';
+    const s = document.getElementById('cls-score');
+    s.style.display = 'block';
+    const pct = Math.round(cls_correct / clsItems.length * 100);
+    s.textContent = `${cls_correct}/${clsItems.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — você dominou o loop.' : 'Revise as fases antes da próxima sessão.'}`;
+    return;
+  }
+  const item = clsItems[cls_i];
+  document.getElementById('cls-progress').textContent = `${cls_i + 1} de ${clsItems.length}`;
+  document.getElementById('cls-action').textContent = item.action;
+  document.getElementById('cls-feedback').textContent = '';
+
+  const chips = document.getElementById('cls-chips');
+  chips.innerHTML = '';
+  phaseNames.forEach(name => {
+    const c = document.createElement('div');
+    c.className = 'cls-chip';
+    c.textContent = name;
+    c.addEventListener('click', () => {
+      const isCorrect = name === item.correct;
+      if (isCorrect) { c.classList.add('correct'); cls_correct++; }
+      else {
+        c.classList.add('wrong');
+        chips.querySelectorAll('.cls-chip').forEach(ch => {
+          if (ch.textContent === item.correct) ch.classList.add('reveal');
+        });
+      }
+      chips.querySelectorAll('.cls-chip').forEach(ch => {
+        if (!ch.classList.contains('correct') && !ch.classList.contains('wrong') && !ch.classList.contains('reveal'))
+          ch.style.pointerEvents = 'none';
+      });
+      const fb = document.getElementById('cls-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + item.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { cls_i++; renderClassifier(); }, 2400);
+    });
+    chips.appendChild(c);
+  });
+}
+
+renderClassifier();
+</script>
+</body>
+</html>

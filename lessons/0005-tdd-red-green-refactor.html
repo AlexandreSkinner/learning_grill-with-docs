@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 5 — /tdd: Red, Green, Refactor</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Phase indicator ─── */
+    .phase-track {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 2rem 0 1.5rem;
+    }
+    .phase-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .phase-circle {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      border: 2px solid;
+      transition: all 0.3s;
+    }
+    .phase-circle.red     { border-color: #dc2626; color: #dc2626; }
+    .phase-circle.green   { border-color: #16a34a; color: #16a34a; }
+    .phase-circle.refactor{ border-color: #2563eb; color: #2563eb; }
+    .phase-circle.active.red      { background: #dc2626; color: white; }
+    .phase-circle.active.green    { background: #16a34a; color: white; }
+    .phase-circle.active.refactor { background: #2563eb; color: white; }
+    .phase-circle.done { opacity: 0.4; }
+    .phase-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .phase-connector {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      margin-bottom: 1.4rem;
+    }
+
+    /* ─── TDD simulator ─── */
+    .tdd-sim {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .tdd-sim-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.6rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .phase-pill {
+      padding: 0.2rem 0.65rem;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .phase-pill.red     { background: #dc2626; color: white; }
+    .phase-pill.green   { background: #16a34a; color: white; }
+    .phase-pill.refactor{ background: #2563eb; color: white; }
+
+    .tdd-pane {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 260px;
+    }
+    .tdd-left {
+      background: #1e1e2e;
+      padding: 1rem 1.25rem;
+      border-right: 1px solid #313244;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #cdd6f4;
+      overflow: auto;
+    }
+    .tdd-right {
+      background: #181825;
+      padding: 1rem 1.25rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #cdd6f4;
+      overflow: auto;
+    }
+    .code-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.68rem;
+      color: #6c7086;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .tok-keyword  { color: #cba6f7; }
+    .tok-fn       { color: #89b4fa; }
+    .tok-str      { color: #a6e3a1; }
+    .tok-comment  { color: #6c7086; font-style: italic; }
+    .tok-test-fail{ color: #f38ba8; }
+    .tok-test-pass{ color: #a6e3a1; }
+    .tok-test-name{ color: #f9e2af; }
+
+    .test-result {
+      margin-top: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 5px;
+      font-size: 0.8rem;
+    }
+    .test-result.fail { background: #2d1b1b; border: 1px solid #f38ba8; color: #f38ba8; }
+    .test-result.pass { background: #1b2d1b; border: 1px solid #a6e3a1; color: #a6e3a1; }
+
+    .tdd-sim-footer {
+      padding: 0.8rem 1.25rem;
+      background: #181825;
+      border-top: 1px solid #313244;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .sim-next-btn {
+      background: #89b4fa;
+      color: #1e1e2e;
+      border: none;
+      padding: 0.45rem 1.2rem;
+      border-radius: 5px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+    .sim-next-btn:hover { background: #b4befe; }
+    .sim-next-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .sim-hint {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      color: #6c7086;
+      font-style: italic;
+      flex: 1;
+    }
+
+    /* ─── Mistake cards ─── */
+    .mistake-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .mistake-card {
+      border: 1.5px solid #fee2e2;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .mistake-head {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 0.45rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .mistake-body {
+      padding: 0.75rem 0.9rem;
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 560px) {
+      .tdd-pane { grid-template-columns: 1fr; }
+      .tdd-left { border-right: none; border-bottom: 1px solid #313244; }
+      .mistake-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 05 · TDD</span>
+    <h1><code>/tdd</code> — Red, Green, Refactor</h1>
+    <p class="lesson-subtitle">Como o agente executa cada issue com TDD real — não testes escritos depois do código.</p>
+  </header>
+
+  <!-- ─── WHAT MAKES THIS TDD ─── -->
+  <h2>O que Torna isso TDD de Verdade</h2>
+
+  <p>Sem a skill <code>/tdd</code>, o agente escreve código que funciona — e depois adiciona testes para confirmar que funciona. Isso não é TDD.</p>
+
+  <p>TDD real exige que o teste exista <em>antes</em> do código que o satisfaz. O teste falha primeiro (RED), depois você escreve o mínimo possível para fazê-lo passar (GREEN), depois limpa (REFACTOR). A ordem importa porque cada fase cumpre uma função diferente:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin: 1.5rem 0; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.86rem;">
+    <div style="padding: 0.9rem; border: 2px solid #dc2626; border-radius: 8px;">
+      <strong style="color: #dc2626; display:block; margin-bottom: 0.4rem;">RED</strong>
+      Prova que o teste <em>realmente</em> verifica algo. Se o teste passa sem código, ele não vale nada.
+    </div>
+    <div style="padding: 0.9rem; border: 2px solid #16a34a; border-radius: 8px;">
+      <strong style="color: #16a34a; display:block; margin-bottom: 0.4rem;">GREEN</strong>
+      Escreve o mínimo para passar. Código feio aqui é aceitável — a limpeza vem depois.
+    </div>
+    <div style="padding: 0.9rem; border: 2px solid #2563eb; border-radius: 8px;">
+      <strong style="color: #2563eb; display:block; margin-bottom: 0.4rem;">REFACTOR</strong>
+      Melhora o código <em>sem quebrar os testes</em>. Os testes são a rede de segurança.
+    </div>
+  </div>
+
+  <!-- ─── VERTICAL WITHIN TDD ─── -->
+  <h2>O Erro Oculto: Fatiamento Horizontal Dentro do TDD</h2>
+
+  <p>Existe um erro sutil que até devs experientes cometem ao usar <code>/tdd</code>: aplicar TDD horizontalmente — escrever <em>todos</em> os testes primeiro, depois implementar <em>tudo</em>.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Não faça isso</div>
+    <p><strong>RED:</strong> escreve 8 testes para todos os casos<br>
+    <strong>GREEN:</strong> implementa tudo de uma vez para passar nos 8<br>
+    Isso parece TDD mas é uma sequência de fases, não um loop.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">O loop correto</div>
+    <p>Um teste → implementação mínima → refactor → próximo teste.<br>
+    Cada ciclo responde ao que você aprendeu no ciclo anterior. O código evolui organicamente.</p>
+  </div>
+
+  <p>O <code>/tdd</code> do Matt Pocock força o loop — ele não deixa o agente avançar para GREEN sem que o teste esteja falhando, nem para REFACTOR sem que os testes estejam passando.</p>
+
+  <!-- ─── PRIOR ART ─── -->
+  <h2>Prior Art: Ler Antes de Escrever</h2>
+
+  <p>Antes de escrever qualquer teste, o agente lê o codebase em busca de <strong>prior art</strong> — testes existentes que cobrem lógica similar.</p>
+
+  <p>O objetivo é duplo: aprender os padrões do projeto (nomenclatura, estrutura, fixtures) e usar o seam de teste já estabelecido em vez de inventar um novo.</p>
+
+  <p>O agente também lê o <code>CONTEXT.md</code> para garantir que os nomes dos testes e o vocabulário das interfaces usem a linguagem do domínio — exatamente o glossário que o <code>/grill-with-docs</code> ajudou a construir.</p>
+
+  <!-- ─── SIMULATOR ─── -->
+  <h2>Simulador: Um Ciclo Completo de TDD</h2>
+
+  <p>Issue #49 — <em>NotificationService: send() e findByUser()</em>. Acompanhe o agente executando o primeiro ciclo Red→Green→Refactor.</p>
+
+  <div id="phase-track-container">
+    <div class="phase-track">
+      <div class="phase-node">
+        <div class="phase-circle red active" id="ph-red">RED</div>
+        <div class="phase-label">Falhar</div>
+      </div>
+      <div class="phase-connector"></div>
+      <div class="phase-node">
+        <div class="phase-circle green" id="ph-green">GRN</div>
+        <div class="phase-label">Passar</div>
+      </div>
+      <div class="phase-connector"></div>
+      <div class="phase-node">
+        <div class="phase-circle refactor" id="ph-ref">REF</div>
+        <div class="phase-label">Limpar</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tdd-sim" id="tdd-sim">
+    <div class="tdd-sim-header">
+      <span style="color: #6c7086;">Issue #49</span>
+      <span id="sim-phase-pill" class="phase-pill red">RED</span>
+      <span id="sim-phase-desc" style="color: #6c7086; font-size: 0.75rem;">escrevendo teste que falha</span>
+    </div>
+    <div class="tdd-pane">
+      <div class="tdd-left" id="tdd-test-pane">
+        <span class="code-label">notification.test.ts</span>
+        <div id="tdd-test-code"></div>
+        <div id="tdd-result"></div>
+      </div>
+      <div class="tdd-right" id="tdd-impl-pane">
+        <span class="code-label">notification.service.ts</span>
+        <div id="tdd-impl-code"></div>
+      </div>
+    </div>
+    <div class="tdd-sim-footer">
+      <button class="sim-next-btn" id="sim-next-btn" onclick="simNext()">Próxima fase →</button>
+      <div class="sim-hint" id="sim-hint">O teste existe. O serviço ainda não. Clique para ver o resultado.</div>
+    </div>
+  </div>
+
+  <!-- ─── MISTAKES ─── -->
+  <h2>Os Quatro Erros Mais Comuns</h2>
+
+  <div class="mistake-grid">
+    <div class="mistake-card">
+      <div class="mistake-head">Pular o RED</div>
+      <div class="mistake-body">O agente escreve o código e o teste ao mesmo tempo. O teste nunca falha — então nunca prova que verifica algo real.</div>
+    </div>
+    <div class="mistake-card">
+      <div class="mistake-head">Testar implementação</div>
+      <div class="mistake-body">Testa métodos privados, detalhes internos. Se o código for refatorado, o teste quebra — mesmo que o comportamento externo não mude.</div>
+    </div>
+    <div class="mistake-card">
+      <div class="mistake-head">Mockar demais</div>
+      <div class="mistake-body">Mockar o banco, a fila, o serviço. O teste passa, mas não representa o sistema real. O Matt Pocock prefere integração com dependências reais sempre que possível.</div>
+    </div>
+    <div class="mistake-card">
+      <div class="mistake-head">Refatorar no RED</div>
+      <div class="mistake-body">Tentar limpar o código antes dos testes passarem. Você perde a âncora — não sabe se o refactor quebrou algo porque os testes já estavam falhando.</div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">A última lição da pipeline. Dificuldade máxima.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Por que o agente deve confirmar que o teste <em>falha</em> antes de escrever código?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A falha não é sobre CI — é sobre a validade do próprio teste.">
+          Para que o CI registre a falha e o historico de métricas fique correto
+        </button>
+        <button class="option" data-wrong="Não. A razão não é sobre cobertura percentual.">
+          Para que a ferramenta de cobertura compute o percentual corretamente
+        </button>
+        <button class="option" data-explanation="✓ Correto! Um teste que passa sem código implementado não verifica nada — pode estar testando a coisa errada, ou estar trivialmente correto. A falha inicial prova que o teste é válido.">
+          Para provar que o teste realmente verifica algo — se passa sem código, não tem valor
+        </button>
+        <button class="option" data-wrong="Não. O PRD já especificou o que implementar — a falha não serve para decidir o escopo.">
+          Para que o agente saiba o que precisa implementar com base na mensagem de erro
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. O que o agente deve escrever na fase GREEN?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! GREEN é sobre fazer o teste passar, não sobre escrever código limpo. O mínimo necessário — mesmo feio — é o objetivo. A limpeza é papel do REFACTOR.">
+          O mínimo de código para fazer o teste passar — mesmo que seja feio ou temporário
+        </button>
+        <button class="option" data-wrong="Não. Código limpo e bem estruturado é o objetivo do REFACTOR, não do GREEN.">
+          Código limpo e bem estruturado, já preparado para produção
+        </button>
+        <button class="option" data-wrong="Não. Todos os casos de uso são cobertos ao longo dos ciclos — GREEN resolve apenas o teste atual.">
+          Implementação completa que cobre todos os casos de uso da issue
+        </button>
+        <button class="option" data-wrong="Não. Interfaces e tipos fazem parte da implementação — GREEN pode incluí-los se necessário para passar no teste.">
+          Apenas as interfaces e tipos necessários, sem implementação real
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. O que é "prior art" no contexto do <code>/tdd</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Prior art é sobre os padrões de teste existentes no codebase — não sobre o histórico de bugs.">
+          O histórico de bugs relacionados à feature que está sendo implementada
+        </button>
+        <button class="option" data-explanation="✓ Correto! Prior art são testes similares já existentes no codebase. O agente os lê para aprender os padrões do projeto: estrutura, nomenclatura, fixtures — e seguir o mesmo seam.">
+          Testes similares já existentes no codebase, usados como referência de padrão e nomenclatura
+        </button>
+        <button class="option" data-wrong="Não. ADRs são documentos de decisão arquitetural — prior art é sobre padrões de teste.">
+          Os ADRs criados durante o /grill-with-docs que documentam decisões anteriores
+        </button>
+        <button class="option" data-wrong="Não. Prior art é sobre código existente no projeto, não sobre bibliotecas externas.">
+          Documentação de bibliotecas externas usadas como referência de implementação
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Qual é a conexão direta entre o seam de teste definido no PRD e a fase RED do <code>/tdd</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O seam foi escolhido para cobrir comportamento observável — não para medir cobertura percentual.">
+          O seam garante que a cobertura de código seja de 100% na fase RED
+        </button>
+        <button class="option" data-wrong="Não. O seam define onde testar, não quantos testes escrever.">
+          O seam determina quantos testes o agente deve escrever no ciclo RED
+        </button>
+        <button class="option" data-wrong="Não. O seam não define quais mocks usar — o /tdd prefere dependências reais.">
+          O seam define quais dependências devem ser mockadas na fase RED
+        </button>
+        <button class="option" data-explanation="✓ Correto! O PRD já decidiu onde testar (ex: interface do NotificationService). Na fase RED, o agente escreve o teste nesse exato ponto — sem precisar redecider o seam durante a execução.">
+          O seam do PRD é o ponto exato onde o agente escreve os testes — nenhuma redecisão necessária
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária:</strong>
+      <a href="https://www.aihero.dev/skills-tdd" target="_blank">aihero.dev — tdd skill</a>
+      ·
+      <a href="https://deepwiki.com/mattpocock/skills/4.1-test-driven-development" target="_blank">DeepWiki — TDD internals</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0004-to-issues-e-vertical-slices.html">← Lição 4: /to-issues</a>
+      · <a href="./0001-a-pipeline-completa.html">Revisar Lição 1: A Pipeline Completa →</a>
+    </p>
+    <div class="teacher-nudge">
+      Você completou a pipeline inteira. Quer praticar aplicando o processo completo a uma feature real do seu projeto? Descreva a feature ao agente — ele vai conduzir o grill, gerar o PRD, quebrar em issues e simular o primeiro ciclo de TDD.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── TDD Simulator ─────────────────────────────────────────────────────
+const phases = [
+  {
+    phase: 'red',
+    label: 'RED',
+    desc: 'escrevendo teste que falha',
+    hint: 'NotificationService não existe ainda. O teste vai falhar por import error.',
+    test: `<span class="tok-comment">// Prior art lido: PaymentService.test.ts</span>
+<span class="tok-comment">// Seam: interface pública de NotificationService</span>
+
+<span class="tok-keyword">import</span> { NotificationService } <span class="tok-keyword">from</span> <span class="tok-str">'./notification.service'</span>
+
+<span class="tok-fn">describe</span>(<span class="tok-str">'NotificationService'</span>, () => {
+  <span class="tok-fn">it</span>(<span class="tok-test-name">'enfileira notificação para o usuário'</span>, <span class="tok-keyword">async</span> () => {
+    <span class="tok-keyword">const</span> svc = <span class="tok-keyword">new</span> <span class="tok-fn">NotificationService</span>()
+    <span class="tok-keyword">await</span> svc.<span class="tok-fn">send</span>(<span class="tok-str">'user-42'</span>, { type: <span class="tok-str">'export.done'</span> })
+
+    <span class="tok-keyword">const</span> notifications = <span class="tok-keyword">await</span> svc.<span class="tok-fn">findByUser</span>(<span class="tok-str">'user-42'</span>)
+    <span class="tok-fn">expect</span>(notifications).toHaveLength(<span class="tok-str">1</span>)
+    <span class="tok-fn">expect</span>(notifications[<span class="tok-str">0</span>].type).<span class="tok-fn">toBe</span>(<span class="tok-str">'export.done'</span>)
+  })
+})`,
+    impl: `<span class="tok-comment">// arquivo ainda não existe</span>`,
+    result: { type: 'fail', text: '✗ FAIL  Cannot find module \'./notification.service\'\n   Import error — arquivo não existe ainda.\n   Fase RED confirmada: o teste falha por razão válida.' }
+  },
+  {
+    phase: 'green',
+    label: 'GREEN',
+    desc: 'mínimo para passar',
+    hint: 'Implementação mínima — sem otimizações. O objetivo é verde, não código bonito.',
+    test: `<span class="tok-comment">// Prior art lido: PaymentService.test.ts</span>
+<span class="tok-comment">// Seam: interface pública de NotificationService</span>
+
+<span class="tok-keyword">import</span> { NotificationService } <span class="tok-keyword">from</span> <span class="tok-str">'./notification.service'</span>
+
+<span class="tok-fn">describe</span>(<span class="tok-str">'NotificationService'</span>, () => {
+  <span class="tok-fn">it</span>(<span class="tok-test-name">'enfileira notificação para o usuário'</span>, <span class="tok-keyword">async</span> () => {
+    <span class="tok-keyword">const</span> svc = <span class="tok-keyword">new</span> <span class="tok-fn">NotificationService</span>()
+    <span class="tok-keyword">await</span> svc.<span class="tok-fn">send</span>(<span class="tok-str">'user-42'</span>, { type: <span class="tok-str">'export.done'</span> })
+
+    <span class="tok-keyword">const</span> notifications = <span class="tok-keyword">await</span> svc.<span class="tok-fn">findByUser</span>(<span class="tok-str">'user-42'</span>)
+    <span class="tok-fn">expect</span>(notifications).toHaveLength(<span class="tok-str">1</span>)
+    <span class="tok-fn">expect</span>(notifications[<span class="tok-str">0</span>].type).<span class="tok-fn">toBe</span>(<span class="tok-str">'export.done'</span>)
+  })
+})`,
+    impl: `<span class="tok-keyword">export class</span> <span class="tok-fn">NotificationService</span> {
+  <span class="tok-comment">// armazenamento temporário em memória</span>
+  <span class="tok-keyword">private</span> store: <span class="tok-fn">Map</span>&lt;<span class="tok-keyword">string</span>, <span class="tok-keyword">any</span>[]&gt; = <span class="tok-keyword">new</span> <span class="tok-fn">Map</span>()
+
+  <span class="tok-keyword">async</span> <span class="tok-fn">send</span>(userId: <span class="tok-keyword">string</span>, event: <span class="tok-keyword">any</span>) {
+    <span class="tok-keyword">const</span> existing = <span class="tok-keyword">this</span>.store.<span class="tok-fn">get</span>(userId) ?? []
+    <span class="tok-keyword">this</span>.store.<span class="tok-fn">set</span>(userId, [...existing, event])
+  }
+
+  <span class="tok-keyword">async</span> <span class="tok-fn">findByUser</span>(userId: <span class="tok-keyword">string</span>) {
+    <span class="tok-keyword">return this</span>.store.<span class="tok-fn">get</span>(userId) ?? []
+  }
+}`,
+    result: { type: 'pass', text: '✓ PASS  NotificationService\n   ✓ enfileira notificação para o usuário (4ms)\n\n   Testes: 1 passed. Fase GREEN concluída.' }
+  },
+  {
+    phase: 'refactor',
+    label: 'REFACTOR',
+    desc: 'limpar sem quebrar',
+    hint: 'Testes continuam passando. O código foi limpo: tipagem forte, BullMQ real.',
+    test: `<span class="tok-comment">// Teste inalterado — os testes não mudam no REFACTOR</span>
+<span class="tok-comment">// (se mudarem, você está testando implementação, não comportamento)</span>
+
+<span class="tok-keyword">import</span> { NotificationService } <span class="tok-keyword">from</span> <span class="tok-str">'./notification.service'</span>
+
+<span class="tok-fn">describe</span>(<span class="tok-str">'NotificationService'</span>, () => {
+  <span class="tok-fn">it</span>(<span class="tok-test-name">'enfileira notificação para o usuário'</span>, <span class="tok-keyword">async</span> () => {
+    <span class="tok-keyword">const</span> svc = <span class="tok-keyword">new</span> <span class="tok-fn">NotificationService</span>()
+    <span class="tok-keyword">await</span> svc.<span class="tok-fn">send</span>(<span class="tok-str">'user-42'</span>, { type: <span class="tok-str">'export.done'</span> })
+
+    <span class="tok-keyword">const</span> notifications = <span class="tok-keyword">await</span> svc.<span class="tok-fn">findByUser</span>(<span class="tok-str">'user-42'</span>)
+    <span class="tok-fn">expect</span>(notifications).toHaveLength(<span class="tok-str">1</span>)
+    <span class="tok-fn">expect</span>(notifications[<span class="tok-str">0</span>].type).<span class="tok-fn">toBe</span>(<span class="tok-str">'export.done'</span>)
+  })
+})`,
+    impl: `<span class="tok-keyword">import</span> { Queue } <span class="tok-keyword">from</span> <span class="tok-str">'bullmq'</span>
+<span class="tok-keyword">import</span> { db } <span class="tok-keyword">from</span> <span class="tok-str">'../db'</span>
+<span class="tok-keyword">import type</span> { NotificationEvent } <span class="tok-keyword">from</span> <span class="tok-str">'../types'</span>
+
+<span class="tok-keyword">export class</span> <span class="tok-fn">NotificationService</span> {
+  <span class="tok-keyword">private</span> queue = <span class="tok-keyword">new</span> <span class="tok-fn">Queue</span>(<span class="tok-str">'notifications'</span>)
+
+  <span class="tok-keyword">async</span> <span class="tok-fn">send</span>(userId: <span class="tok-keyword">string</span>, event: NotificationEvent) {
+    <span class="tok-keyword">await</span> db.notifications.<span class="tok-fn">create</span>({ userId, ...event })
+    <span class="tok-keyword">await</span> <span class="tok-keyword">this</span>.queue.<span class="tok-fn">add</span>(<span class="tok-str">'deliver'</span>, { userId, event })
+  }
+
+  <span class="tok-keyword">async</span> <span class="tok-fn">findByUser</span>(userId: <span class="tok-keyword">string</span>) {
+    <span class="tok-keyword">return</span> db.notifications.<span class="tok-fn">findMany</span>({ where: { userId } })
+  }
+}`,
+    result: { type: 'pass', text: '✓ PASS  NotificationService\n   ✓ enfileira notificação para o usuário (7ms)\n\n   Testes: 1 passed. Próximo ciclo: teste para findByUser vazio.' }
+  }
+];
+
+let step = 0;
+
+function renderPhase() {
+  const p = phases[step];
+
+  // Phase pills
+  const circles = ['ph-red','ph-green','ph-ref'];
+  circles.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (i < step) el.classList.add('done');
+    if (i === step) el.classList.add('active');
+  });
+
+  // Header
+  document.getElementById('sim-phase-pill').className = `phase-pill ${p.phase}`;
+  document.getElementById('sim-phase-pill').textContent = p.label;
+  document.getElementById('sim-phase-desc').textContent = p.desc;
+
+  // Code panes
+  document.getElementById('tdd-test-code').innerHTML = p.test;
+  document.getElementById('tdd-impl-code').innerHTML = p.impl;
+
+  // Result
+  const res = document.getElementById('tdd-result');
+  if (p.result) {
+    res.className = `test-result ${p.result.type}`;
+    res.textContent = p.result.text;
+  } else {
+    res.className = '';
+    res.textContent = '';
+  }
+
+  // Footer
+  document.getElementById('sim-hint').textContent = p.hint;
+  const btn = document.getElementById('sim-next-btn');
+  if (step >= phases.length - 1) {
+    btn.textContent = '✓ Ciclo completo';
+    btn.disabled = true;
+  } else {
+    btn.textContent = 'Próxima fase →';
+    btn.disabled = false;
+  }
+}
+
+function simNext() {
+  if (step < phases.length - 1) { step++; renderPhase(); }
+}
+
+renderPhase();
+</script>
+</body>
+</html>

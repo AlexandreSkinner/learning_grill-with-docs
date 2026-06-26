@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 1 — A Pipeline Completa do Matt Pocock</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 01 · Visão Geral</span>
+    <h1>A Pipeline Completa</h1>
+    <p class="lesson-subtitle">Do problema vago ao código testado — o processo de ponta a ponta.</p>
+  </header>
+
+  <!-- ─── THE CORE PROBLEM ─── -->
+  <h2>O Problema que esse Processo Resolve</h2>
+
+  <p>Claude Code é capaz de escrever código correto. O problema é que "correto" não é o mesmo que "certo para o seu projeto". Sem um processo explícito, o agente:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li>Resolve o problema descrito, não o problema real</li>
+    <li>Ignora convenções arquiteturais do time</li>
+    <li>Gera trabalho monolítico que não pode ser distribuído</li>
+    <li>Escreve testes <em>depois</em> do código (ou não escreve)</li>
+  </ul>
+
+  <p>O workflow do Matt Pocock resolve isso ao <strong>forçar clareza antes da execução</strong>. Cada etapa é um portão que o agente não pode passar sem que as perguntas certas tenham sido respondidas.</p>
+
+  <p>
+    Fonte primária:
+    <a href="https://github.com/mattpocock/skills" target="_blank">mattpocock/skills no GitHub</a>
+    — o repositório com todas as skills, direto do <code>.claude</code> do Matt Pocock.
+  </p>
+
+  <!-- ─── THE PIPELINE ─── -->
+  <h2>A Pipeline em 4 Etapas</h2>
+
+  <div class="pipeline">
+    <div class="pipeline-step">
+      <div class="pipeline-box">/grill</div>
+      <div class="pipeline-label">Interrogação de requisitos</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">
+      <div class="pipeline-box">/to-prd</div>
+      <div class="pipeline-label">Documento de requisitos</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">
+      <div class="pipeline-box">/to-issues</div>
+      <div class="pipeline-label">Issues verticais</div>
+    </div>
+    <div class="pipeline-arrow">→</div>
+    <div class="pipeline-step">
+      <div class="pipeline-box">/tdd</div>
+      <div class="pipeline-label">Red → Green → Refactor</div>
+    </div>
+  </div>
+
+  <!-- ─── STEP 1 ─── -->
+  <h2>Etapa 1 — /grill (ou /grill-with-docs)</h2>
+
+  <p>Antes de qualquer código, o agente vira um entrevistador implacável. Ele faz perguntas até que <em>toda</em> bifurcação da decisão esteja resolvida: edge cases, restrições de negócio, integrações externas, o que acontece quando X falha.</p>
+
+  <div class="callout">
+    <div class="callout-title">A inversão chave</div>
+    <p>Normalmente, você diz ao AI o que fazer. Com <code>/grill</code>, o AI interroga <em>você</em>. Isso expõe suposições que você nem sabia que estava fazendo.</p>
+  </div>
+
+  <p>A variante <code>/grill-with-docs</code> também atualiza o modelo de domínio do projeto (<code>CONTEXT.md</code>) e registra decisões arquiteturais (ADRs) enquanto grilha.</p>
+
+  <p><strong>Output:</strong> Uma conversa com todas as ambiguidades resolvidas — matéria-prima para o PRD.</p>
+
+  <!-- ─── STEP 2 ─── -->
+  <h2>Etapa 2 — /to-prd</h2>
+
+  <p>O agente transforma a conversa do grilling em um <strong>Product Requirements Document</strong> estruturado — e o publica como issue no GitHub.</p>
+
+  <p>Não é um boilerplate genérico. O <code>/to-prd</code> explora o codebase real, projeta fronteiras de módulo e documenta decisões de design. O resultado é uma spec que reflete o seu projeto, não um template.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Armadilha comum</div>
+    <p>Pular o grilling e ir direto para o PRD. O resultado é um documento que parece completo mas esconde as mesmas ambiguidades — agora com aparência de formalidade.</p>
+  </div>
+
+  <p><strong>Output:</strong> Uma issue no GitHub com o PRD, que serve de referência para toda a execução.</p>
+
+  <!-- ─── STEP 3 ─── -->
+  <h2>Etapa 3 — /to-issues</h2>
+
+  <p>O PRD é quebrado em <strong>issues independentes</strong> usando <em>vertical slices</em> — fatias que atravessam todas as camadas (UI, lógica, dados) em vez de dividir por camada técnica.</p>
+
+  <p>Cada issue é classificada como:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><code>HITL</code> (Human in the Loop) — requer aprovação humana antes de executar</li>
+    <li><code>AFK</code> — o agente pode executar autonomamente</li>
+  </ul>
+
+  <p>As issues também chegam ordenadas por dependência: você sabe exatamente qual executar primeiro.</p>
+
+  <p><strong>Output:</strong> Um conjunto de issues no GitHub, priorizadas, com classificação de autonomia — prontas para distribuir entre o time (ou entre agentes).</p>
+
+  <!-- ─── STEP 4 ─── -->
+  <h2>Etapa 4 — /tdd</h2>
+
+  <p>Para cada issue, o agente executa o ciclo clássico de Test-Driven Development:</p>
+
+  <ol style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Red</strong> — escreve um teste que falha (define o comportamento esperado)</li>
+    <li><strong>Green</strong> — escreve o código mínimo para o teste passar</li>
+    <li><strong>Refactor</strong> — melhora o código sem quebrar os testes</li>
+  </ol>
+
+  <div class="callout">
+    <div class="callout-title">Por que isso importa</div>
+    <p>Sem <code>/tdd</code>, o agente escreve código que funciona no happy path mas quebra em edge cases. A disciplina Red→Green→Refactor força que os testes documentem o comportamento <em>antes</em> da implementação.</p>
+  </div>
+
+  <p><strong>Output:</strong> Código com cobertura de testes, executado vertically slice por slice.</p>
+
+  <!-- ─── WHY SKILLS NOT PROMPTS ─── -->
+  <h2>Skills vs. Prompts — A Distinção Fundamental</h2>
+
+  <p>Um <strong>prompt</strong> instrui o AI em uma única interação.<br>
+  Uma <strong>skill</strong> define um workflow — uma sequência estruturada de passos que o agente segue de forma consistente toda vez que a skill é invocada.</p>
+
+  <p>Essa diferença é o que transforma Claude Code de uma ferramenta individual em um <strong>participante do processo do time</strong>. As skills do Matt Pocock têm 135.000+ estrelas no GitHub porque resolvem exatamente esse problema: consistência do processo, não apenas correção do código.</p>
+
+  <p>
+    Leitura complementar:
+    <a href="https://knightli.com/en/2026/05/15/matt-pocock-skills-ai-engineering-workflow/" target="_blank">
+      mattpocock/skills Explained (Knightli)
+    </a>
+  </p>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima. Dificuldade intencional — é isso que constrói retenção.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual é a ordem correta das etapas na pipeline do Matt Pocock?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. PRD vem depois do grilling, não antes.">
+          /to-prd → /grill → /to-issues → /tdd
+        </button>
+        <button class="option"
+          data-wrong="Não. Issues são geradas a partir do PRD, não diretamente do grilling.">
+          /grill → /to-issues → /to-prd → /tdd
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Grill primeiro para resolver ambiguidades, depois PRD, depois issues, depois execução com TDD.">
+          /grill → /to-prd → /to-issues → /tdd
+        </button>
+        <button class="option"
+          data-wrong="Não. TDD é a última etapa, após o trabalho estar bem especificado em issues.">
+          /tdd → /grill → /to-prd → /to-issues
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">2. O que o <code>/grill</code> faz de diferente de um prompt normal?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O grilling acontece antes de qualquer código ser escrito.">
+          Gera código mais rápido ao fazer perguntas sobre performance
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! A inversão é fundamental: o AI entrevista você, expondo suposições e resolvendo ambiguidades antes da execução.">
+          Inverte o papel: o AI interroga você até resolver toda ambiguidade
+        </button>
+        <button class="option"
+          data-wrong="Não. Issues são geradas pelo /to-issues, não pelo /grill.">
+          Divide automaticamente o trabalho em issues para o time
+        </button>
+        <button class="option"
+          data-wrong="Não. O /grill não escreve testes — isso é função do /tdd.">
+          Escreve testes automaticamente antes do código
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. O que significa classificar uma issue como <code>AFK</code> no <code>/to-issues</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! AFK (Away From Keyboard) = o agente pode executar essa issue de forma autônoma, sem supervisão humana.">
+          O agente pode executar autonomamente, sem aprovação humana
+        </button>
+        <button class="option"
+          data-wrong="Não. HITL (Human in the Loop) é a classificação que requer aprovação humana.">
+          Requer aprovação humana antes de qualquer execução
+        </button>
+        <button class="option"
+          data-wrong="Não. AFK indica autonomia, não prioridade.">
+          A issue tem alta prioridade e deve ser feita primeiro
+        </button>
+        <button class="option"
+          data-wrong="Não. AFK é sobre autonomia de execução, não sobre dependências entre issues.">
+          A issue não tem dependências de outras issues
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Qual é a diferença fundamental entre uma <em>skill</em> e um <em>prompt</em>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Skills não são sobre velocidade — são sobre consistência de processo.">
+          Skills são prompts mais curtos que produzem resultados mais rápidos
+        </button>
+        <button class="option"
+          data-wrong="Não. Prompts podem ser reutilizados também — a distinção é sobre estrutura de workflow.">
+          Prompts são descartáveis; skills são prompts que podem ser reutilizados
+        </button>
+        <button class="option"
+          data-wrong="Não. Skills funcionam em qualquer projeto, não apenas nos do Matt Pocock.">
+          Skills são prompts específicos para os projetos do Matt Pocock
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Um prompt instrui numa única interação. Uma skill define um workflow estruturado de múltiplos passos que o agente segue consistentemente.">
+          Skills definem um workflow de múltiplos passos; prompts instruem numa única interação
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária recomendada:</strong>
+      <a href="https://github.com/mattpocock/skills" target="_blank">github.com/mattpocock/skills</a>
+      — leia o README e navegue pelos arquivos de cada skill para ver os prompts internos.
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Próximas lições:</strong>
+      Lição 02 — Como funciona o <code>/grill</code> por dentro ·
+      Lição 03 — Anatomia de um PRD bem escrito
+    </p>
+    <div class="teacher-nudge">
+      Tem dúvidas sobre qualquer parte desta lição? Pergunte ao agente — ele é seu professor e pode explicar qualquer conceito com mais profundidade ou exemplos do seu contexto.
+    </div>
+  </footer>
+
+</div>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

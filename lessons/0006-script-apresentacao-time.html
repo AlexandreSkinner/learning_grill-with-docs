@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Script — Apresentação para o Time</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Presenter layout ─── */
+    .section-block {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--text);
+      color: white;
+    }
+    .section-num {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    .section-title {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex: 1;
+    }
+    .section-time {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+    .section-body { padding: 1.25rem 1.5rem; }
+
+    /* ─── Speaker notes vs. audience ─── */
+    .slide-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .slide-row:last-child { margin-bottom: 0; }
+
+    .audience-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+    .audience-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+    .audience-box p {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-bottom: 0.5rem;
+    }
+    .audience-box p:last-child { margin-bottom: 0; }
+    .audience-box ul {
+      margin-left: 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+    .audience-box strong { font-weight: 700; }
+
+    .notes-box {
+      background: #fefce8;
+      border: 1.5px solid #fbbf24;
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+    .notes-box p, .notes-box li {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #78350f;
+      margin-bottom: 0.4rem;
+    }
+    .notes-box p:last-child { margin-bottom: 0; }
+    .notes-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #92400e;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+    .notes-box ul { margin-left: 1rem; }
+
+    /* ─── Demo script ─── */
+    .demo-step {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      align-items: flex-start;
+    }
+    .demo-num {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .demo-content { flex: 1; }
+    .demo-action {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 0.2rem;
+    }
+    .demo-say {
+      font-family: Georgia, serif;
+      font-size: 0.87rem;
+      font-style: italic;
+      color: #374151;
+      line-height: 1.55;
+    }
+    .demo-type {
+      margin-top: 0.4rem;
+      padding: 0.4rem 0.75rem;
+      background: #1e1e2e;
+      color: #a6e3a1;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      border-radius: 5px;
+      display: block;
+    }
+
+    /* ─── Objection handler ─── */
+    .objection {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 0.75rem;
+    }
+    .objection-q {
+      padding: 0.65rem 1rem;
+      background: #fff1f2;
+      border-bottom: 1px solid #fecdd3;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.87rem;
+      font-style: italic;
+      color: #9f1239;
+    }
+    .objection-a {
+      padding: 0.65rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.87rem;
+      line-height: 1.55;
+    }
+
+    /* ─── Exercise ─── */
+    .exercise-step {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+    .exercise-step:last-child { border-bottom: none; }
+    .ex-time {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      margin-top: 2px;
+      min-width: 45px;
+    }
+    .ex-desc {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+    .ex-desc strong { font-weight: 700; }
+
+    /* ─── Timeline bar ─── */
+    .timeline {
+      display: flex;
+      height: 28px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+      border: 1px solid var(--border);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tl-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 620px) {
+      .slide-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Guia de Apresentação</span>
+    <h1>Script: Introduzindo a Pipeline ao Time</h1>
+    <p class="lesson-subtitle">45–60 minutos · Time que já usa AI · Dor: retrabalho por falta de alinhamento.</p>
+  </header>
+
+  <!-- ─── OVERVIEW ─── -->
+  <h2>Visão Geral da Sessão</h2>
+
+  <div class="timeline">
+    <div class="tl-seg" style="width:10%; background:#374151;">Abertura</div>
+    <div class="tl-seg" style="width:12%; background:#4b5563;">Diagnóstico</div>
+    <div class="tl-seg" style="width:20%; background:#2563eb;">Pipeline</div>
+    <div class="tl-seg" style="width:28%; background:#1d4ed8;">Demo ao vivo</div>
+    <div class="tl-seg" style="width:20%; background:#7c3aed;">Exercício</div>
+    <div class="tl-seg" style="width:10%; background:#6d28d9;">Q&A</div>
+  </div>
+
+  <p style="font-size:0.88rem; color: var(--muted); font-family: 'Helvetica Neue', sans-serif;">
+    <strong>Abertura</strong> 5 min · <strong>Diagnóstico</strong> 7 min · <strong>Pipeline</strong> 10 min · <strong>Demo</strong> 15 min · <strong>Exercício</strong> 13 min · <strong>Q&A</strong> 10 min
+  </p>
+
+  <div class="callout" style="margin-top: 1.5rem;">
+    <div class="callout-title">Estratégia central</div>
+    <p>Não venda AI — eles já usam. Venda <strong>processo</strong>. O argumento é: <em>"Vocês já têm as ferramentas. Estão perdendo tempo porque falta o processo que conecta elas."</em></p>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 1 — ABERTURA -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">01</span>
+      <span class="section-title">Abertura — Nomear a Dor</span>
+      <span class="section-time">5 min</span>
+    </div>
+    <div class="section-body">
+      <div class="slide-row">
+        <div class="audience-box">
+          <span class="audience-label">O que o time ouve</span>
+          <p>Começa com uma pergunta, não com uma afirmação:</p>
+          <p><strong>"Quantas vezes, nos últimos dois meses, um PR voltou para revisão porque alguém implementou a coisa certa da maneira errada para o projeto?"</strong></p>
+          <p>Espera as pessoas responderem. Deixa o silêncio trabalhar.</p>
+          <p>Depois: <strong>"E quantas vezes foi porque alguém começou a implementar antes de todo mundo estar alinhado sobre o que exatamente estava sendo feito?"</strong></p>
+        </div>
+        <div class="notes-box">
+          <span class="notes-label">Notas do apresentador</span>
+          <p>Essa abertura funciona porque <strong>não é você que diz o problema</strong> — é o time que confirma. Você só nomeia o que eles já sabem.</p>
+          <p>Se a sala ficar em silêncio, diga: <em>"Pode ser honesto, tô fazendo isso acontecer também."</em></p>
+          <p>Não passe para o próximo bloco sem ouvir pelo menos duas respostas concretas.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 2 — DIAGNÓSTICO -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">02</span>
+      <span class="section-title">Diagnóstico — Por que Isso Acontece com AI</span>
+      <span class="section-time">7 min</span>
+    </div>
+    <div class="section-body">
+      <div class="slide-row">
+        <div class="audience-box">
+          <span class="audience-label">O que o time ouve</span>
+          <p><strong>"Aqui vai um diagnóstico: AI piora esse problema."</strong></p>
+          <p>Claude, Copilot, ChatGPT — todos produzem código correto mais rápido do que nunca. O problema é que 'correto' não é o mesmo que 'certo para o nosso projeto'.</p>
+          <p>O agente não sabe:</p>
+          <ul>
+            <li>As convenções arquiteturais que acumulamos</li>
+            <li>Quais decisões já foram tomadas e por quê</li>
+            <li>O que está dentro e fora do escopo de cada feature</li>
+            <li>Que parte do trabalho precisa de aprovação humana antes de executar</li>
+          </ul>
+          <p style="margin-top: 0.75rem;"><strong>Resultado: AI acelera a execução de trabalho que talvez nem devesse ter sido feito daquele jeito.</strong></p>
+        </div>
+        <div class="notes-box">
+          <span class="notes-label">Notas do apresentador</span>
+          <p>Este é o momento mais importante. Você está <strong>validando a frustração</strong> que eles já têm com AI, não prometendo que AI resolve tudo.</p>
+          <p>Se alguém disser "mas eu nunca tive esse problema", pergunte: <em>"Qual prompt você usa para garantir que o agente segue as nossas convenções de arquitetura?"</em>. A resposta vai revelar que eles resolvem isso artesanalmente.</p>
+          <p>Não mencione o Matt Pocock ainda. O diagnóstico precisa ser deles antes de você apresentar a solução.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 3 — A PIPELINE -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">03</span>
+      <span class="section-title">A Solução — A Pipeline de 4 Etapas</span>
+      <span class="section-time">10 min</span>
+    </div>
+    <div class="section-body">
+      <div class="slide-row">
+        <div class="audience-box">
+          <span class="audience-label">O que o time ouve</span>
+          <p><strong>"Matt Pocock — TypeScript educator, ex-Vercel — publicou o processo que ele usa no dia a dia. 135 mil estrelas no GitHub em poucos meses."</strong></p>
+          <p>A ideia central: em vez de dar uma tarefa ao agente e torcer pelo melhor, você força clareza <em>antes</em> da execução. Em 4 etapas:</p>
+          <ul>
+            <li><strong>/grill</strong> — o agente te entrevista até resolver toda ambiguidade. Você não escreve uma linha antes de ter as decisões certas.</li>
+            <li><strong>/to-prd</strong> — converte a conversa em um PRD publicado como issue no GitHub. Com seam de teste e o que está fora do escopo explícito.</li>
+            <li><strong>/to-issues</strong> — quebra o PRD em fatias verticais independentes, cada uma classificada: humano precisa aprovar, ou agente pode ir sozinho.</li>
+            <li><strong>/tdd</strong> — executa cada fatia com Red-Green-Refactor real. Não testes depois do código. O loop correto.</li>
+          </ul>
+        </div>
+        <div class="notes-box">
+          <span class="notes-label">Notas do apresentador</span>
+          <p>Apresente a pipeline como <strong>um processo de time</strong>, não como "um jeito de usar AI melhor". A diferença é que o processo não depende de nenhum dev em particular saber usar bem o agente.</p>
+          <p>As três perguntas que o time vai ter na cabeça agora:</p>
+          <ul style="list-style: disc; margin-left: 1rem; font-size: 0.82rem; color: #78350f;">
+            <li>"Quanto tempo isso adiciona?"</li>
+            <li>"O que acontece quando o agente erra?"</li>
+            <li>"Nosso projeto é complexo demais para AFK?"</li>
+          </ul>
+          <p>Diga: <em>"Vou responder essas três na demo."</em> Não responda agora — a demo vai ser mais convincente do que palavras.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 4 — DEMO AO VIVO -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">04</span>
+      <span class="section-title">Demo ao Vivo — Grill → PRD → Issues</span>
+      <span class="section-time">15 min</span>
+    </div>
+    <div class="section-body">
+
+      <div class="callout warning" style="margin-bottom: 1.25rem;">
+        <div class="callout-title">Preparação obrigatória antes da apresentação</div>
+        <p>A demo usa uma <strong>feature real do seu projeto</strong> — não um exemplo inventado. Escolha algo que o time reconheça e que tenha alguma ambiguidade genuína. Teste a sessão de grill antes sozinho para ter uma ideia do que o agente vai perguntar.</p>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">1</div>
+        <div class="demo-content">
+          <div class="demo-action">Abra o Claude Code com o projeto</div>
+          <div class="demo-say">"Vou mostrar ao vivo o que acontece quando você começa uma feature sem prompt livre — com um processo."</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">2</div>
+        <div class="demo-content">
+          <div class="demo-action">Rode o /grill com a feature escolhida</div>
+          <div class="demo-say">"Vou descrever a feature da forma mais vaga possível — como a gente normalmente começa."</div>
+          <code class="demo-type">/grill [descreva a feature em uma frase vaga]</code>
+          <div class="demo-say" style="margin-top: 0.5rem;">"Olha o que acontece. O agente não começa a codar. Ele pergunta. E cada resposta minha vai abrir mais perguntas — porque é isso que um colega sênior faria."</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">3</div>
+        <div class="demo-content">
+          <div class="demo-action">Responda 3–4 perguntas do grill ao vivo</div>
+          <div class="demo-say">"Percebam que a pergunta número [X] eu não teria respondido se fosse só escrever um ticket. Essa é exatamente a ambiguidade que teria gerado retrabalho."</div>
+          <p style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem;">Destaque pelo menos uma pergunta onde você mesmo ficou em dúvida — isso humaniza o processo.</p>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">4</div>
+        <div class="demo-content">
+          <div class="demo-action">Rode o /to-prd</div>
+          <code class="demo-type">/to-prd</code>
+          <div class="demo-say" style="margin-top: 0.5rem;">"Isso sintetiza a conversa inteira em um PRD e publica como issue. Notem as seções: o que está fora do escopo, o seam de teste, as decisões de implementação — sem file paths, sem código."</div>
+          <div class="demo-say" style="margin-top: 0.4rem;">"Se esse PRD estivesse nos nossos tickets antes de começar, qual seria a diferença?"</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">5</div>
+        <div class="demo-content">
+          <div class="demo-action">Rode o /to-issues e mostre o output</div>
+          <code class="demo-type">/to-issues</code>
+          <div class="demo-say" style="margin-top: 0.5rem;">"Olha o que saiu: [X] issues, cada uma marcada HITL ou AFK, em ordem de dependência. As AFK o agente pode pegar e resolver. As HITL precisam de aprovação humana primeiro."</div>
+          <div class="demo-say" style="margin-top: 0.4rem;">"A questão não é se o agente vai errar. A questão é: qual dessas issues você confiaria a um dev júnior sem supervisão? Provavelmente as mesmas que são AFK aqui."</div>
+        </div>
+      </div>
+
+      <div class="demo-step">
+        <div class="demo-num">6</div>
+        <div class="demo-content">
+          <div class="demo-action">Mostre brevemente o /tdd (opcional se o tempo apertar)</div>
+          <code class="demo-type">/tdd [número da issue AFK]</code>
+          <div class="demo-say" style="margin-top: 0.5rem;">"O /tdd pega a issue, lê os testes existentes do projeto para seguir o mesmo padrão, e faz Red-Green-Refactor. Um teste por vez. Não todos os testes de uma vez, depois todo o código — isso é horizontal. O loop correto é um teste → mínimo → limpa."</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 5 — EXERCÍCIO -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">05</span>
+      <span class="section-title">Exercício em Grupo — Mini-Grill ao Vivo</span>
+      <span class="section-time">13 min</span>
+    </div>
+    <div class="section-body">
+
+      <p style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.88rem; margin-bottom: 1rem;">O time escolhe uma feature real do backlog e você conduz uma sessão de grill coletiva — sem AI, só com o grupo respondendo as perguntas. O objetivo é mostrar o processo, não a ferramenta.</p>
+
+      <div class="exercise-step">
+        <div class="ex-time">0:00</div>
+        <div class="ex-desc"><strong>Escolha a feature.</strong> Peça ao time para nomear algo do backlog que ainda não está bem definido. Evite features já fechadas — a ambiguidade tem que ser real.</div>
+      </div>
+      <div class="exercise-step">
+        <div class="ex-time">2:00</div>
+        <div class="ex-desc"><strong>Você faz as perguntas do grill.</strong> Use as três categorias: linguagem fuzzy, edge cases, conflitos com o que existe. Exemplo: <em>"Quando você disse 'usuário', está falando de Customer ou de Admin? São entidades diferentes."</em></div>
+      </div>
+      <div class="exercise-step">
+        <div class="ex-time">7:00</div>
+        <div class="ex-desc"><strong>Pause e aponte.</strong> Identifique uma resposta que acabou de revelar ambiguidade genuína. Diga: <em>"Isso aqui, se a gente tivesse começado a codar sem resolver, ia gerar retrabalho no PR."</em></div>
+      </div>
+      <div class="exercise-step">
+        <div class="ex-time">9:00</div>
+        <div class="ex-desc"><strong>Converta em Out of Scope ao vivo.</strong> Baseado nas respostas, liste três coisas que ficaram fora do escopo. Escreva em voz alta. O grupo vai perceber o quanto não estava explícito antes.</div>
+      </div>
+      <div class="exercise-step">
+        <div class="ex-time">11:00</div>
+        <div class="ex-desc"><strong>Pergunta de fechamento.</strong> <em>"Se vocês tivessem essa conversa antes de abrir o ticket, quantas idas e vindas no PR vocês economizariam?"</em></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- SEÇÃO 6 — OBJEÇÕES -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">06</span>
+      <span class="section-title">Q&A — Objeções Esperadas</span>
+      <span class="section-time">10 min</span>
+    </div>
+    <div class="section-body">
+
+      <div class="objection">
+        <div class="objection-q">"A gente já faz isso com nossos prompts. Qual é a diferença?"</div>
+        <div class="objection-a">A diferença é consistência. Um prompt funciona quando <em>você</em> usa. Uma skill funciona quando qualquer membro do time usa — inclusive quando a pessoa acabou de entrar no projeto. O processo não depende de quem sabe o prompt certo.</div>
+      </div>
+
+      <div class="objection">
+        <div class="objection-q">"Isso adiciona quanto tempo por feature?"</div>
+        <div class="objection-a">O grill leva 10–20 minutos para uma feature média. Um PR que volta para revisão por ambiguidade leva horas. A matemática só funciona a favor do processo. E para features pequenas e bem definidas, você pode pular o grill e ir direto ao /tdd.</div>
+      </div>
+
+      <div class="objection">
+        <div class="objection-q">"O agente ainda vai errar no AFK — quem paga esse custo?"</div>
+        <div class="objection-a">O agente vai errar. Mas as issues AFK têm testes no seam certo — os testes detectam o erro antes do PR. A diferença entre "agente errando sem processo" e "agente errando com processo" é que no segundo caso você descobre no CI, não em produção ou na revisão do PR.</div>
+      </div>
+
+      <div class="objection">
+        <div class="objection-q">"Nossa codebase é muito legada/complexa para o agente ir AFK."</div>
+        <div class="objection-a">Você controla o que é AFK. Se o projeto tem muita dívida técnica, mais coisas vão sair como HITL — e está tudo bem. O processo não pressupõe que o agente vai tudo sozinho. HITL existe exatamente para isso.</div>
+      </div>
+
+      <div class="objection">
+        <div class="objection-q">"Isso muda nosso processo de tickets/jira/notion?"</div>
+        <div class="objection-a">O /to-prd publica no issue tracker que vocês já usam. O /to-issues cria as issues que vocês já criavam — só com mais estrutura. Você adapta os templates ao que já existe. Não é uma substituição, é uma camada em cima.</div>
+      </div>
+
+      <div class="objection">
+        <div class="objection-q">"TDD já é uma coisa. Por que o agente precisa de uma skill para isso?"</div>
+        <div class="objection-a">Porque sem a skill, o agente faz "TDD" no sentido de escrever testes depois do código. O /tdd force o Red-Green-Refactor real — o teste falhando primeiro, o mínimo de código, a limpeza separada. A skill não inventa TDD, ela garante que o agente faça TDD <em>de verdade</em>.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- FECHAMENTO -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div class="section-block">
+    <div class="section-head">
+      <span class="section-num">07</span>
+      <span class="section-title">Fechamento — Proposta de Próximo Passo</span>
+      <span class="section-time">2 min</span>
+    </div>
+    <div class="section-body">
+      <div class="slide-row">
+        <div class="audience-box">
+          <span class="audience-label">O que o time ouve</span>
+          <p>Não tente adotar tudo de uma vez. Proposta concreta:</p>
+          <p><strong>"Na próxima feature não-trivial do backlog, vamos rodar o grill antes de abrir o ticket. Só isso. Se economizarmos uma ida e volta no PR, valeu a conversa."</strong></p>
+          <p>Marque uma data específica para revisitar — não deixe em aberto.</p>
+        </div>
+        <div class="notes-box">
+          <span class="notes-label">Notas do apresentador</span>
+          <p>O erro mais comum no fechamento é pedir para o time adotar o processo inteiro imediatamente. <strong>Peça apenas o grill.</strong> O resto vem naturalmente quando o grill funcionar.</p>
+          <p>Se alguém perguntar "qual skill instalar primeiro?": <em>/grill-with-docs</em> se o projeto tem docs; <em>/grill-me</em> se não tem. Depois o /to-prd. Issues e TDD só quando os dois primeiros virarem hábito.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes para compartilhar com o time:</strong>
+      <a href="https://github.com/mattpocock/skills" target="_blank">github.com/mattpocock/skills</a>
+      ·
+      <a href="https://www.aihero.dev/posts" target="_blank">aihero.dev — posts do Matt Pocock</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0005-tdd-red-green-refactor.html">← Lição 5: /tdd</a>
+      ·
+      <a href="../reference/pipeline-cheatsheet.html">Cheat sheet para imprimir →</a>
+    </p>
+    <div class="teacher-nudge">
+      Quer ensaiar a apresentação? Descreva a feature que vai usar na demo e o agente conduz a sessão de grill com você, antecipando as perguntas que o time vai fazer.
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 7 — Setup e CONTEXT.md</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Terminal wizard ─── */
+    .terminal {
+      background: #1e1e2e;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+    }
+    .terminal-bar {
+      background: #181825;
+      padding: 0.5rem 0.9rem;
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      border-bottom: 1px solid #313244;
+    }
+    .tdot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-body { padding: 1rem 1.25rem; line-height: 1.9; }
+    .t-prompt  { color: #89b4fa; }
+    .t-cmd     { color: #cdd6f4; }
+    .t-output  { color: #6c7086; }
+    .t-q       { color: #f9e2af; }
+    .t-a       { color: #a6e3a1; }
+    .t-done    { color: #a6e3a1; font-weight: 700; }
+    .t-file    { color: #89dceb; }
+    .t-warn    { color: #fab387; }
+
+    /* ─── Decision flow ─── */
+    .decision-flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .df-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .df-head {
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .df-head.blue   { background: #0c1f3d; color: #58a6ff; border-bottom: 1px solid #1a3a6a; }
+    .df-head.green  { background: #0f2d17; color: #3fb950; border-bottom: 1px solid #1a4a25; }
+    .df-head.purple { background: #1e0f3d; color: #bc8cff; border-bottom: 1px solid #3a1a6a; }
+    .df-body {
+      padding: 0.75rem 0.9rem;
+      font-size: 0.83rem;
+      line-height: 1.6;
+    }
+    .df-body code {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.82em;
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+    }
+    .df-example {
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.6rem;
+      background: var(--code-bg);
+      border-radius: 5px;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ─── File anatomy ─── */
+    .file-view {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .file-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.9rem;
+      background: var(--code-bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .file-icon { font-size: 0.9rem; }
+    .file-content {
+      padding: 1rem 1.25rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      background: #fafaf8;
+    }
+    .fc-comment { color: #6b7280; font-style: italic; }
+    .fc-heading { color: #1a1a1a; font-weight: 700; }
+    .fc-text    { color: #374151; }
+    .fc-key     { color: #2563eb; font-weight: 600; }
+    .fc-val     { color: #059669; }
+
+    /* ─── Classifier ─── */
+    .sort-game {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .sort-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.6rem 1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sort-body { padding: 1.25rem; }
+    .sort-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .sort-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      min-height: 100px;
+    }
+    .sort-zone-title {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .sz-context { border-color: #2563eb; }
+    .sz-context .sort-zone-title { color: #2563eb; }
+    .sz-adr     { border-color: #7c3aed; }
+    .sz-adr .sort-zone-title { color: #7c3aed; }
+    .sz-neither { border-color: var(--muted); }
+    .sz-neither .sort-zone-title { color: var(--muted); }
+
+    .sort-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .sort-card {
+      background: white;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+      user-select: none;
+    }
+    .sort-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .sort-card.placed { opacity: 0.4; cursor: default; transform: none; }
+    .sort-card.correct-context { border-color: #2563eb; background: var(--accent-light); }
+    .sort-card.correct-adr    { border-color: #7c3aed; background: #ede9fe; }
+    .sort-card.correct-neither{ border-color: var(--muted); background: var(--code-bg); }
+
+    .sort-drop {
+      min-height: 60px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .sort-drop-empty {
+      color: var(--muted);
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      font-style: italic;
+      align-self: center;
+    }
+
+    .sort-feedback {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      min-height: 1.5rem;
+      margin-top: 0.5rem;
+    }
+    .sort-feedback.correct { color: var(--success); }
+    .sort-feedback.wrong   { color: var(--error); }
+
+    @media (max-width: 560px) {
+      .decision-flow { grid-template-columns: 1fr; }
+      .sort-cols     { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 07 · Setup</span>
+    <h1>Setup e <code>CONTEXT.md</code></h1>
+    <p class="lesson-subtitle">Como instalar as skills em um projeto e criar o glossário de domínio que as faz funcionar melhor.</p>
+  </header>
+
+  <!-- ─── WHY SETUP ─── -->
+  <h2>Por que o Setup Existe</h2>
+
+  <p>As skills do Matt Pocock são genéricas por design — funcionam em qualquer projeto. Mas para funcionar <em>bem no seu projeto</em>, elas precisam saber três coisas: onde ficam as issues, quais labels você usa, e onde está a documentação de domínio.</p>
+
+  <p>O <code>/setup-matt-pocock-skills</code> é a skill de bootstrapping: roda uma vez por repositório, faz três perguntas, e escreve a configuração no <code>CLAUDE.md</code>. Depois disso, as outras skills já sabem o contexto do seu projeto.</p>
+
+  <!-- ─── SETUP VS PIPELINE ─── -->
+  <div class="callout">
+    <div class="callout-title">Setup não é parte do pipeline — é o pré-requisito</div>
+    <p>O pipeline (<code>/grill</code> → <code>/to-prd</code> → <code>/to-issues</code> → <code>/tdd</code>) roda <strong>uma vez por feature</strong>. O setup roda <strong>uma vez por repositório</strong>. São camadas diferentes:</p>
+    <table style="width:100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 0.75rem;">
+      <thead>
+        <tr>
+          <th style="text-align:left; padding: 0.35rem 0.65rem; background: var(--text); color: white; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em;"> </th>
+          <th style="text-align:left; padding: 0.35rem 0.65rem; background: var(--text); color: white; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em;">Setup</th>
+          <th style="text-align:left; padding: 0.35rem 0.65rem; background: var(--text); color: white; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em;">Pipeline</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 0.35rem 0.65rem; font-weight: 700;">Frequência</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Uma vez por repositório</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Uma vez por feature</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td style="padding: 0.35rem 0.65rem; font-weight: 700;">Propósito</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Configura issue tracker, labels e docs</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Resolve decisões → alinha → faz → testa</td>
+        </tr>
+        <tr>
+          <td style="padding: 0.35rem 0.65rem; font-weight: 700;">Quem usa</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Tech lead no início do projeto</td>
+          <td style="padding: 0.35rem 0.65rem; color: var(--muted);">Todo dev em cada feature</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="margin-top: 0.75rem; margin-bottom: 0;">É como o <code>git init</code> — você precisa dele uma vez para começar, mas ele não aparece no fluxo de commits. Ninguém coloca <code>git init</code> no diagrama do workflow de features.</p>
+  </div>
+
+  <!-- ─── INSTALL ─── -->
+  <h2>Passo 1 — Instalar as Skills</h2>
+
+  <p>Um comando no terminal do projeto:</p>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="tdot" style="background:#ff5f57"></div>
+      <div class="tdot" style="background:#ffbd2e"></div>
+      <div class="tdot" style="background:#28ca41"></div>
+    </div>
+    <div class="terminal-body">
+      <span class="t-prompt">$</span> <span class="t-cmd">npx -y skills add mattpocock/skills --skill setup-matt-pocock-skills --agent claude-code</span><br>
+      <span class="t-output">✓ Skill setup-matt-pocock-skills added to .claude/settings.json</span><br>
+      <span class="t-output">✓ Ready — run /setup-matt-pocock-skills in Claude Code to configure</span>
+    </div>
+  </div>
+
+  <p>Depois, dentro do Claude Code no projeto:</p>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="tdot" style="background:#ff5f57"></div>
+      <div class="tdot" style="background:#ffbd2e"></div>
+      <div class="tdot" style="background:#28ca41"></div>
+    </div>
+    <div class="terminal-body">
+      <span class="t-prompt">$</span> <span class="t-cmd">/setup-matt-pocock-skills</span><br><br>
+      <span class="t-output">Explorando estrutura do repositório...</span><br>
+      <span class="t-output">Lendo git remotes, docs existentes, diretórios...</span><br><br>
+      <span class="t-q">1/3 — Onde ficam as suas issues?</span><br>
+      <span class="t-output">  [1] GitHub Issues (detectado: github.com/sua-org/projeto)</span><br>
+      <span class="t-output">  [2] GitLab</span><br>
+      <span class="t-output">  [3] Arquivos Markdown locais</span><br>
+      <span class="t-a">&gt; 1</span><br><br>
+      <span class="t-q">2/3 — Quais labels você usa para triagem?</span><br>
+      <span class="t-output">  (padrão: ready-for-agent, needs-human, in-progress, done, blocked)</span><br>
+      <span class="t-a">&gt; usar padrão</span><br><br>
+      <span class="t-q">3/3 — Onde fica seu CONTEXT.md?</span><br>
+      <span class="t-output">  [1] Raiz do repositório (layout single-context)</span><br>
+      <span class="t-output">  [2] CONTEXT-MAP.md na raiz (monorepo / multi-context)</span><br>
+      <span class="t-a">&gt; 1</span><br><br>
+      <span class="t-done">✓ CLAUDE.md atualizado</span><br>
+      <span class="t-file">✓ docs/agents/issue-tracker.md criado</span><br>
+      <span class="t-file">✓ docs/agents/triage-labels.md criado</span><br>
+      <span class="t-file">✓ docs/agents/domain-docs.md criado</span>
+    </div>
+  </div>
+
+  <!-- ─── 3 DECISIONS ─── -->
+  <h2>As 3 Decisões do Setup</h2>
+
+  <div class="decision-flow">
+    <div class="df-card">
+      <div class="df-head blue">Issue Tracker</div>
+      <div class="df-body">
+        <p>Onde o <code>/to-issues</code> publica e o <code>/tdd</code> busca issues.</p>
+        <div class="df-example">GitHub Issues<br>GitLab Issues<br>Markdown local</div>
+      </div>
+    </div>
+    <div class="df-card">
+      <div class="df-head green">Triage Labels</div>
+      <div class="df-body">
+        <p>As strings que classificam issues. O <code>/to-issues</code> usa esses labels ao publicar HITL e AFK.</p>
+        <div class="df-example">ready-for-agent<br>needs-human<br>in-progress<br>done · blocked</div>
+      </div>
+    </div>
+    <div class="df-card">
+      <div class="df-head purple">Domain Docs</div>
+      <div class="df-body">
+        <p>Onde o agente lê o glossário e os ADRs. O <code>/grill-with-docs</code> escreve aqui.</p>
+        <div class="df-example">CONTEXT.md (raiz)<br>docs/adr/<br>— ou —<br>CONTEXT-MAP.md (monorepo)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CONTEXT.MD ─── -->
+  <h2>O que é o <code>CONTEXT.md</code></h2>
+
+  <p>É o glossário de domínio do projeto — um documento que define os termos que o time usa, para que o agente possa usá-los com precisão em vez de ter que perguntar a cada sessão.</p>
+
+  <p>Sem <code>CONTEXT.md</code>, o agente trata "Processo", "Obrigação" e "Conta a Pagar" como sinônimos. Com ele, sabe que "Processo" é o termo canônico para uma obrigação a pagar no ERP.</p>
+
+  <div class="callout">
+    <div class="callout-title">A regra de manutenção</div>
+    <p>O <code>CONTEXT.md</code> não é escrito de uma vez. Ele <em>cresce</em> a cada sessão de <code>/grill-with-docs</code> — quando o agente encontra terminologia nova ou resolução de ambiguidade, ele atualiza o arquivo. Você começa com o mínimo e deixa o processo preencher.</p>
+  </div>
+
+  <h2>Anatomia de um <code>CONTEXT.md</code></h2>
+
+  <div class="file-view">
+    <div class="file-tab">
+      <span class="file-icon">📄</span>
+      <span>CONTEXT.md</span>
+    </div>
+    <div class="file-content">
+      <span class="fc-comment"># Glossário de Domínio — auditoria_nfe</span><br>
+      <span class="fc-comment"># Mantido pelo /grill-with-docs. Não editar manualmente sem consenso do time.</span><br>
+      <br>
+      <span class="fc-heading">## Termos Canônicos</span><br>
+      <br>
+      <span class="fc-key">Processo</span> <span class="fc-text">— termo canônico para uma obrigação a pagar (conta a pagar). Identificado por NO_PROCESSO. NÃO usar "obrigação", "lançamento" ou "conta" como substitutos.</span><br>
+      <br>
+      <span class="fc-key">Prestador</span> <span class="fc-text">— pessoa jurídica que emitiu a NFS-e. Corresponde a CONTA_PAGAR.NO_PESSOA_FAVORECIDO.</span><br>
+      <br>
+      <span class="fc-key">Tomador</span> <span class="fc-text">— empresa que recebeu o serviço. Corresponde a CONTA_PAGAR.NO_PESSOA_EMPRESA.</span><br>
+      <br>
+      <span class="fc-key">Imposto Retido na Nota</span> <span class="fc-text">— imposto onde ST_IMPOSTO='N' em TIPO_IMPOSTO. Fonte: CONTA_PAGAR_IMPOSTO.VL_PROCESSO.</span><br>
+      <br>
+      <span class="fc-key">Imposto Retido na Parcela</span> <span class="fc-text">— imposto onde ST_IMPOSTO='P'. Fonte: SUM(CONTA_PAGA_PARCELA_IMPOSTO.VL_PROCESSO) agrupado por CD_SIGLA_IMPOSTO.</span><br>
+      <br>
+      <span class="fc-key">Imposto Informativo</span> <span class="fc-text">— imposto presente na NFS-e (CBS, IBS) sem TIPO_IMPOSTO correspondente. Status = N/A.</span><br>
+      <br>
+      <span class="fc-heading">## Status do Campo</span><br>
+      <br>
+      <span class="fc-val">OK</span> <span class="fc-text">(O) — valores idênticos após normalização</span><br>
+      <span class="fc-val">Divergente</span> <span class="fc-text">(D) — valores diferentes; rebaixa o Status do Processo</span><br>
+      <span class="fc-val">Atenção</span> <span class="fc-text">(A) — diferença não-crítica (ex: razão social); não rebaixa o Processo</span><br>
+      <span class="fc-val">N/A</span> <span class="fc-text">(N) — campo sem contraparte ERP (valor_liquido, CBS, IBS)</span><br>
+      <br>
+      <span class="fc-heading">## Status do Processo</span><br>
+      <br>
+      <span class="fc-val">OK</span> <span class="fc-text">— nenhum campo Divergente</span><br>
+      <span class="fc-val">Divergente</span> <span class="fc-text">— pelo menos um campo Divergente</span>
+    </div>
+  </div>
+
+  <!-- ─── CONTEXT vs ADR ─── -->
+  <h2>CONTEXT.md vs. ADR — O que Vai Onde</h2>
+
+  <p>Os dois documentos são complementares mas têm propósitos diferentes:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; font-size: 0.87rem;">
+    <div style="border: 1.5px solid #2563eb; border-radius: 8px; padding: 1rem; background: var(--accent-light);">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #1d4ed8; display: block; margin-bottom: 0.5rem;">CONTEXT.md</strong>
+      <p style="margin-bottom: 0.4rem;"><strong>O quê:</strong> Vocabulário e taxonomia do domínio</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Exemplos:</strong> O que é "Processo", o que é "Prestador", quais Status existem</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Muda:</strong> Frequentemente — a cada sessão de grill</p>
+      <p style="margin-bottom: 0;"><strong>Lido por:</strong> Todas as skills antes de escrever qualquer coisa</p>
+    </div>
+    <div style="border: 1.5px solid #7c3aed; border-radius: 8px; padding: 1rem; background: #ede9fe;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #6d28d9; display: block; margin-bottom: 0.5rem;">ADR (docs/adr/)</strong>
+      <p style="margin-bottom: 0.4rem;"><strong>O quê:</strong> Decisões arquiteturais e suas justificativas</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Exemplos:</strong> "App standalone Python" vs. "módulo Delphi", "append-only vs. sobrescrever"</p>
+      <p style="margin-bottom: 0.4rem;"><strong>Muda:</strong> Raramente — só quando a decisão é revisitada</p>
+      <p style="margin-bottom: 0;"><strong>Lido por:</strong> /grill-with-docs para validar conflitos com decisões passadas</p>
+    </div>
+  </div>
+
+  <!-- ─── CLASSIFIER GAME ─── -->
+  <h2>Exercício: CONTEXT.md, ADR, ou Nenhum?</h2>
+
+  <p>Para cada item abaixo, clique na coluna correta.</p>
+
+  <div class="sort-game">
+    <div class="sort-header">Classificador — onde vai cada informação?</div>
+    <div class="sort-body">
+      <div class="sort-cards" id="sort-deck"></div>
+      <div class="sort-cols">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; grid-column: 1 / -1;">
+          <div class="sort-zone sz-context">
+            <div class="sort-zone-title">📄 CONTEXT.md</div>
+            <div class="sort-drop" id="drop-context">
+              <span class="sort-drop-empty">solte aqui</span>
+            </div>
+          </div>
+          <div class="sort-zone sz-adr">
+            <div class="sort-zone-title">🏛 ADR</div>
+            <div class="sort-drop" id="drop-adr">
+              <span class="sort-drop-empty">solte aqui</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sort-feedback" id="sort-feedback"></div>
+      <div id="sort-score" style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem;"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUANDO RODAR O SETUP ─── -->
+  <h2>Quando Rodar o Setup Novamente</h2>
+
+  <p>O <code>/setup-matt-pocock-skills</code> configura <strong>infraestrutura</strong> — onde ficam as issues, quais labels existem, onde está o <code>CONTEXT.md</code>. Essas três coisas raramente mudam. O resultado fica no <code>CLAUDE.md</code> e as outras skills leem silenciosamente a cada sessão.</p>
+
+  <p>A confusão comum é misturar o setup com o <code>CONTEXT.md</code>. Parecem relacionados porque ambos envolvem documentação de domínio — mas são camadas diferentes:</p>
+
+  <table style="width:100%; border-collapse: collapse; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.85rem; margin: 1.25rem 0;">
+    <thead>
+      <tr>
+        <th style="text-align:left; padding: 0.45rem 0.75rem; background: var(--text); color: white; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;">O que muda</th>
+        <th style="text-align:left; padding: 0.45rem 0.75rem; background: var(--text); color: white; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;">Quem atualiza</th>
+        <th style="text-align:left; padding: 0.45rem 0.75rem; background: var(--text); color: white; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;">Setup necessário?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom: 1px solid var(--border);">
+        <td style="padding: 0.45rem 0.75rem;">Novos termos no <code>CONTEXT.md</code></td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);"><code>/grill-with-docs</code></td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">Não</td>
+      </tr>
+      <tr style="border-bottom: 1px solid var(--border);">
+        <td style="padding: 0.45rem 0.75rem;">Nova skill instalada</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);"><code>npx skills add</code></td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">Não</td>
+      </tr>
+      <tr style="border-bottom: 1px solid var(--border);">
+        <td style="padding: 0.45rem 0.75rem;">Novo sprint começa</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">—</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">Não</td>
+      </tr>
+      <tr style="border-bottom: 1px solid var(--border);">
+        <td style="padding: 0.45rem 0.75rem;">Migrar de GitHub para GitLab</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">Você</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--success); font-weight: 700;">Sim</td>
+      </tr>
+      <tr>
+        <td style="padding: 0.45rem 0.75rem;">Reestruturar de monorepo para single-context</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--muted);">Você</td>
+        <td style="padding: 0.45rem 0.75rem; color: var(--success); font-weight: 700;">Sim</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="callout-title">Regra de bolso</div>
+    <p>Se a mudança afeta <strong>onde</strong> as coisas ficam (issue tracker, localização dos docs) → re-roda o setup. Se afeta <strong>o que</strong> está escrito nos docs → o setup não entra.</p>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">1. O que o <code>/setup-matt-pocock-skills</code> escreve no <code>CLAUDE.md</code>?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! O setup escreve um bloco de configuração de Agent skills com as 3 decisões: issue tracker, triage labels e localização dos domain docs.">
+          Um bloco de configuração com issue tracker, triage labels e localização do CONTEXT.md
+        </button>
+        <button class="option" data-wrong="Não. O CONTEXT.md é criado/mantido separadamente pelo /grill-with-docs, não pelo setup.">
+          O conteúdo inicial do CONTEXT.md com o glossário do projeto
+        </button>
+        <button class="option" data-wrong="Não. As skills ficam em .claude/settings.json, não no CLAUDE.md.">
+          A lista de todas as skills instaladas e seus comandos disponíveis
+        </button>
+        <button class="option" data-wrong="Não. O setup não gera ADRs — ADRs são gerados pelo /grill-with-docs quando há decisão difícil de reverter.">
+          Os ADRs iniciais de arquitetura do projeto
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">2. O <code>CONTEXT.md</code> deve ser escrito de uma vez, no início do projeto?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Começar com um documento completo cria trabalho upfront sem garantia de que o vocabulário está correto.">
+          Sim — o time deve reunir e documentar todos os termos antes de usar as skills
+        </button>
+        <button class="option" data-wrong="Não. CONTEXT.md é escrito pelo agente (via /grill-with-docs) e lido por todas as skills — não é um arquivo de configuração de code.">
+          Sim — é um arquivo de configuração que as skills leem em tempo de execução
+        </button>
+        <button class="option" data-explanation="✓ Correto! Começa com o mínimo e cresce a cada /grill-with-docs. O processo preenche o glossário — você não precisa escrever tudo de uma vez.">
+          Não — começa com o mínimo e cresce a cada sessão de /grill-with-docs
+        </button>
+        <button class="option" data-wrong="Não. CONTEXT.md é mantido pelo processo, não gerado automaticamente pelo código.">
+          Não — é gerado automaticamente pelo agente a partir do código-fonte do projeto
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. Qual é a diferença principal entre <code>CONTEXT.md</code> e um ADR?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A distinção não é sobre quem escreve — ambos podem ser escritos pelo agente ou pelo humano.">
+          CONTEXT.md é escrito pelo humano; ADR é gerado automaticamente pelo agente
+        </button>
+        <button class="option" data-explanation="✓ Correto! CONTEXT.md define vocabulário e taxonomia — muda frequentemente. ADR registra decisões arquiteturais com justificativa — muda raramente e só quando a decisão é revisitada.">
+          CONTEXT.md é vocabulário de domínio (muda frequentemente); ADR é decisão arquitetural com justificativa (muda raramente)
+        </button>
+        <button class="option" data-wrong="Não. A diferença não é de visibilidade — ambos são lidos pelo agente e pelo time.">
+          CONTEXT.md é interno ao agente; ADR é documentação pública para o time
+        </button>
+        <button class="option" data-wrong="Não. CONTEXT.md é um único arquivo por projeto (ou por contexto em monorepo) — não cresce indefinidamente em múltiplos arquivos.">
+          CONTEXT.md é um arquivo por feature; ADR é um arquivo por repositório
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Quando você precisa rodar <code>/setup-matt-pocock-skills</code> novamente?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O setup não precisa ser refeito a cada sprint — a configuração persiste no CLAUDE.md.">
+          A cada novo sprint ou ciclo de desenvolvimento
+        </button>
+        <button class="option" data-wrong="Não. O setup não depende do número de skills instaladas.">
+          Sempre que instalar uma nova skill do repositório mattpocock/skills
+        </button>
+        <button class="option" data-wrong="Não. O CONTEXT.md é atualizado pelo /grill-with-docs durante o trabalho, não pelo setup.">
+          Sempre que o CONTEXT.md for atualizado com novos termos de domínio
+        </button>
+        <button class="option" data-explanation="✓ Correto! O setup configura onde ficam as issues e os docs. Só precisa ser refeito se essas estruturas mudarem — não a cada sessão.">
+          Apenas se trocar o issue tracker ou quiser resetar a configuração de domain docs
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fonte primária:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/SKILL.md" target="_blank">setup-matt-pocock-skills/SKILL.md</a>
+      ·
+      <a href="https://deepwiki.com/mattpocock/skills/7.4-repository-setup-(setup-matt-pocock-skills)" target="_blank">DeepWiki — setup internals</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0006-script-apresentacao-time.html">← Lição 6: Script de Apresentação</a>
+      · Lição 8: Como o time adota o processo gradualmente →
+    </p>
+    <div class="teacher-nudge">
+      Quer criar o CONTEXT.md inicial para um projeto real? Descreva o domínio ao agente e ele gera o documento com os termos canônicos — pronto para o /grill-with-docs expandir.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Sort Game ─────────────────────────────────────────────────────────
+const items = [
+  { id: 'a', label: '"Processo" = NO_PROCESSO no ERP',          answer: 'context', explanation: 'CONTEXT.md — vocabulário de domínio: mapeia termo canônico para campo técnico.' },
+  { id: 'b', label: 'App Python standalone (não módulo Delphi)', answer: 'adr',     explanation: 'ADR — decisão arquitetural difícil de reverter, com trade-off real.' },
+  { id: 'c', label: 'Status Divergente rebaixa o Processo',     answer: 'context', explanation: 'CONTEXT.md — regra de negócio que define comportamento de um termo canônico.' },
+  { id: 'd', label: 'Trilha append-only (não sobrescreve)',      answer: 'adr',     explanation: 'ADR — decisão de design de dados irreversível que surpreende sem contexto.' },
+  { id: 'e', label: 'Imposto Informativo = CBS e IBS',           answer: 'context', explanation: 'CONTEXT.md — classificação de domínio: define o que o termo significa no projeto.' },
+  { id: 'f', label: 'NM_RESPONSAVEL vem de v$session',          answer: 'adr',     explanation: 'ADR — decisão técnica não-óbvia com justificativa (credencial Oracle por usuário).' },
+];
+
+let answered = 0, correct = 0;
+
+function renderDeck() {
+  const deck = document.getElementById('sort-deck');
+  deck.innerHTML = '';
+  items.forEach(item => {
+    const el = document.createElement('div');
+    el.className = 'sort-card';
+    el.id = `card-${item.id}`;
+    el.textContent = item.label;
+    el.addEventListener('click', () => showChoiceFor(item));
+    deck.appendChild(el);
+  });
+}
+
+let activeItem = null;
+
+function showChoiceFor(item) {
+  if (document.getElementById(`card-${item.id}`).classList.contains('placed')) return;
+  activeItem = item;
+  const fb = document.getElementById('sort-feedback');
+  fb.innerHTML = `<span style="color: var(--muted);">→ "${item.label}" vai para: </span>
+    <button onclick="place('context')" style="margin: 0 0.3rem; padding: 0.2rem 0.7rem; border-radius: 4px; border: 1.5px solid #2563eb; background: var(--accent-light); color: #1d4ed8; font-size: 0.8rem; font-family: Helvetica Neue, sans-serif; cursor: pointer; font-weight: 700;">CONTEXT.md</button>
+    <button onclick="place('adr')" style="margin: 0 0.3rem; padding: 0.2rem 0.7rem; border-radius: 4px; border: 1.5px solid #7c3aed; background: #ede9fe; color: #6d28d9; font-size: 0.8rem; font-family: Helvetica Neue, sans-serif; cursor: pointer; font-weight: 700;">ADR</button>`;
+  fb.className = 'sort-feedback';
+}
+
+function place(choice) {
+  if (!activeItem) return;
+  const item = activeItem;
+  activeItem = null;
+
+  const card = document.getElementById(`card-${item.id}`);
+  card.classList.add('placed');
+
+  const isCorrect = choice === item.answer;
+  if (isCorrect) { correct++; card.classList.add(`correct-${item.answer}`); }
+  answered++;
+
+  const fb = document.getElementById('sort-feedback');
+  fb.textContent = isCorrect ? `✓ ${item.explanation}` : `✗ Era ${item.answer === 'context' ? 'CONTEXT.md' : 'ADR'}. ${item.explanation}`;
+  fb.className = `sort-feedback ${isCorrect ? 'correct' : 'wrong'}`;
+
+  // Place in drop zone
+  const zone = document.getElementById(`drop-${item.answer}`);
+  const empty = zone.querySelector('.sort-drop-empty');
+  if (empty) empty.remove();
+  const tag = document.createElement('div');
+  tag.style.cssText = `padding: 0.3rem 0.6rem; border-radius: 5px; font-family: Helvetica Neue, sans-serif; font-size: 0.78rem; background: ${item.answer === 'context' ? 'var(--accent-light)' : '#ede9fe'}; color: ${item.answer === 'context' ? '#1d4ed8' : '#6d28d9'}; border: 1px solid ${item.answer === 'context' ? '#2563eb' : '#7c3aed'};`;
+  tag.textContent = item.label;
+  zone.appendChild(tag);
+
+  if (answered === items.length) {
+    document.getElementById('sort-score').textContent =
+      `${correct}/${items.length} corretos. ${correct === items.length ? 'Perfeito!' : 'Revise os erros antes da próxima sessão.'}`;
+  }
+}
+
+renderDeck();
+</script>
+</body>
+</html>

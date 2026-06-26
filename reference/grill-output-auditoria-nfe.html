@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grill Output — Auditoria NFS-e</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #7d8590;
+      --green: #3fb950;
+      --green-bg: #0f2d17;
+      --green-border: #1a4a25;
+      --red: #f85149;
+      --red-bg: #2d0f0f;
+      --red-border: #4a1a1a;
+      --amber: #d29922;
+      --amber-bg: #2d1f0f;
+      --amber-border: #4a3010;
+      --blue: #58a6ff;
+      --blue-bg: #0c1f3d;
+      --blue-border: #1a3a6a;
+      --purple: #bc8cff;
+      --purple-bg: #1e0f3d;
+      --tag-hitl-bg: #3d2700;
+      --tag-hitl: #d29922;
+      --tag-afk-bg: #0f2d17;
+      --tag-afk: #3fb950;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 2rem 1.5rem 5rem;
+    }
+
+    .page { max-width: 900px; margin: 0 auto; }
+
+    /* ─── Top bar ─── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      border-bottom: none;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .topbar-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .topbar-cmd { color: var(--green); margin-left: auto; }
+    .topbar-session { color: var(--blue); }
+
+    /* ─── Main card ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+    }
+
+    /* ─── Section ─── */
+    .section {
+      border-bottom: 1px solid var(--border);
+      padding: 1.5rem 1.75rem;
+    }
+    .section:last-child { border-bottom: none; }
+
+    .section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ─── PRD header ─── */
+    .prd-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+    .prd-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 0.15rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .badge.open    { background: #0f2d17; color: #3fb950; border: 1px solid #1a4a25; }
+    .badge.ready   { background: #0c1f3d; color: #58a6ff; border: 1px solid #1a3a6a; }
+    .badge.grill   { background: #1e0f3d; color: #bc8cff; border: 1px solid #3a1a6a; }
+
+    /* ─── Problem / Solution ─── */
+    .prd-body p {
+      color: #c9d1d9;
+      margin-bottom: 0.75rem;
+      line-height: 1.7;
+    }
+    .prd-body p:last-child { margin-bottom: 0; }
+    .prd-body code {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.82em;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+      color: var(--blue);
+    }
+
+    /* ─── Decision table ─── */
+    .decision-table { width: 100%; border-collapse: collapse; }
+    .decision-table th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .decision-table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .decision-table tr:last-child td { border-bottom: none; }
+    .decision-table tr:hover td { background: var(--surface2); }
+
+    .dec-num {
+      color: var(--muted);
+      font-family: 'SF Mono', monospace;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .dec-question { color: var(--muted); font-style: italic; }
+    .dec-answer   { color: var(--text); font-weight: 500; }
+    .dec-impact   {
+      color: var(--red);
+      font-size: 0.78rem;
+    }
+    .dec-impact::before { content: '⚠ '; }
+
+    /* ─── Issues list ─── */
+    .issue-list { list-style: none; }
+    .issue-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .issue-item:last-child { border-bottom: none; }
+
+    .issue-num {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 28px;
+      text-align: right;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+    .tag {
+      padding: 0.15rem 0.55rem;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .tag.hitl { background: var(--tag-hitl-bg); color: var(--tag-hitl); border: 1px solid #5a3800; }
+    .tag.afk  { background: var(--tag-afk-bg);  color: var(--tag-afk);  border: 1px solid #1a4a25; }
+
+    .issue-content { flex: 1; }
+    .issue-title {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.88rem;
+      margin-bottom: 0.2rem;
+    }
+    .issue-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .issue-desc code {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.85em;
+      background: var(--surface2);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+      color: var(--blue);
+    }
+    .issue-blocked {
+      font-size: 0.72rem;
+      color: var(--amber);
+      margin-top: 0.2rem;
+    }
+
+    /* ─── Stats bar ─── */
+    .stats {
+      display: flex;
+      gap: 2rem;
+      padding: 1rem 1.75rem;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: block;
+      line-height: 1;
+      margin-bottom: 0.2rem;
+    }
+    .stat-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ─── Argument box ─── */
+    .argument {
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      border-radius: 8px;
+      padding: 1.1rem 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .argument-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin-bottom: 0.6rem;
+    }
+    .argument p {
+      font-size: 0.88rem;
+      color: #c9d1d9;
+      line-height: 1.6;
+    }
+    .argument strong { color: var(--text); }
+
+    /* ─── Out of scope ─── */
+    .oos-list { list-style: none; }
+    .oos-list li {
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .oos-list li:last-child { border-bottom: none; }
+    .oos-list li::before { content: '—'; color: var(--red); font-weight: 700; }
+
+    /* ─── Testing decisions ─── */
+    .seam-box {
+      background: var(--surface2);
+      border: 1px solid var(--green-border);
+      border-radius: 6px;
+      padding: 0.9rem 1.1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+    .seam-highlight { color: var(--green); font-weight: 700; }
+
+    /* ─── Print ─── */
+    @media print {
+      body { background: white; color: #1a1a1a; padding: 1cm; font-size: 11px; }
+      .card { border-color: #ccc; }
+      .topbar { background: #f0f0f0; border-color: #ccc; color: #666; }
+      .section { border-color: #eee; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ─── TOP BAR ─── -->
+  <div class="topbar">
+    <div class="topbar-dot" style="background:#ff5f57"></div>
+    <div class="topbar-dot" style="background:#ffbd2e"></div>
+    <div class="topbar-dot" style="background:#28ca41"></div>
+    <span>Claude Code</span>
+    <span class="topbar-session">auditoria_nfe/</span>
+    <span class="topbar-cmd">/grill-with-docs → /to-prd → /to-issues</span>
+  </div>
+
+  <div class="card">
+
+    <!-- ─── PRD HEADER ─── -->
+    <div class="section">
+      <div class="prd-title">PRD: Módulo de Auditoria NFS-e</div>
+      <div class="prd-meta">
+        <span class="badge open">● open</span>
+        <span class="badge ready">ready-for-agent</span>
+        <span class="badge grill">grill-with-docs</span>
+        <span style="margin-left: 0.5rem;">Issue #47 · auditoria_nfe · 2026-06-25</span>
+      </div>
+    </div>
+
+    <!-- ─── PROBLEM ─── -->
+    <div class="section">
+      <div class="section-label">Problem Statement</div>
+      <div class="prd-body">
+        <p>O ERP/TM (Delphi/Oracle) não verifica automaticamente se os dados registrados nas obrigações a pagar correspondem às informações da NFS-e em PDF anexada ao processo. Divergências entre o cadastro e a nota fiscal são detectadas manualmente — ou não são detectadas — gerando risco fiscal e retrabalho na conciliação.</p>
+      </div>
+    </div>
+
+    <!-- ─── SOLUTION ─── -->
+    <div class="section">
+      <div class="section-label">Solution</div>
+      <div class="prd-body">
+        <p>App Python standalone (<code>auditoria_nfe/</code>), interface PySide6, empacotado como <code>.exe</code> Windows via PyInstaller. Disparado pelo menu do ERP via <code>ShellExecute</code>. Acessa Oracle diretamente via <code>oracledb</code> thin mode — sem procedures, sem tabelas de staging. Usa <code>extracao_nfe.Extractor</code> como biblioteca (sem subprocess). Comparação campo a campo com trilha de auditoria persistida em <code>AUDITORIA_NOTA_FISCAL</code> / <code>AUDITORIA_NOTA_FISCAL_ITEM</code>.</p>
+      </div>
+    </div>
+
+    <!-- ─── DECISIONS FROM GRILL ─── -->
+    <div class="section">
+      <div class="section-label">Decisões Resolvidas pelo Grill</div>
+      <table class="decision-table">
+        <tr>
+          <th>#</th>
+          <th>Decisão</th>
+          <th>Escolha</th>
+          <th>Impacto sem o grill</th>
+        </tr>
+        <tr>
+          <td class="dec-num">D-01</td>
+          <td class="dec-question">PDF não encontrado durante lote: o que aparece no relatório?</td>
+          <td class="dec-answer">Processo aparece no grid superior com Status "PDF não encontrado", sem itens de comparação no detail</td>
+          <td class="dec-impact">UX inconsistente — dev implementaria o comportamento que parecesse óbvio</td>
+        </tr>
+        <tr>
+          <td class="dec-num">D-02</td>
+          <td class="dec-question">Fonte do NM_RESPONSAVEL na trilha de auditoria</td>
+          <td class="dec-answer">Oracle <code>v$session</code> — credencial própria por usuário, não conta de serviço genérica</td>
+          <td class="dec-impact">Assumir <code>os.getlogin()</code> quebraria em ambientes com login Oracle diferente do Windows</td>
+        </tr>
+        <tr>
+          <td class="dec-num">D-03</td>
+          <td class="dec-question">Feedback durante processamento de lote (N processos)</td>
+          <td class="dec-answer">Modal com nome do processo atual + contador ("Auditando 12345 — 7 de 30") em <code>QThread</code></td>
+          <td class="dec-impact">UI travada por 1–2 min sem feedback — bug de UX crítico descoberto só no teste manual</td>
+        </tr>
+        <tr>
+          <td class="dec-num">D-04</td>
+          <td class="dec-question">Botão Cancelar no modal de progresso</td>
+          <td class="dec-answer">Cancela após o processo atual; trilha dos já processados fica válida; relatório mostra concluídos + aviso</td>
+          <td class="dec-impact">Sem cancelar: usuário preso. Cancelar imediato: risco de trilha inconsistente (transação parcial)</td>
+        </tr>
+        <tr>
+          <td class="dec-num">D-05</td>
+          <td class="dec-question">"Última Auditoria" para processo nunca auditado</td>
+          <td class="dec-answer">Célula vazia (LEFT JOIN, NULL → string vazia)</td>
+          <td class="dec-impact">Texto "Nunca auditado" vs. vazio — decisão de produto que afeta a query e a UI</td>
+        </tr>
+        <tr>
+          <td class="dec-num">D-06</td>
+          <td class="dec-question">Formato do botão Exportar</td>
+          <td class="dec-answer">Excel (<code>.xlsx</code>) por padrão via <code>openpyxl</code>; CSV opcional no filtro do diálogo de salvar</td>
+          <td class="dec-impact"><code>openpyxl</code> não estava em <code>requirements.txt</code> — dependência descoberta no sprint de entrega</td>
+        </tr>
+      </table>
+
+      <div class="argument">
+        <div class="argument-label">Argumento para o time</div>
+        <p>Quantas dessas 6 decisões estariam no ticket original? Provavelmente uma ou duas. As outras quatro teriam aparecido como surpresa no PR — ou, pior, em produção. <strong>O grill levou 20 minutos. Cada PR que volta por ambiguidade leva horas.</strong></p>
+      </div>
+    </div>
+
+    <!-- ─── IMPLEMENTATION DECISIONS ─── -->
+    <div class="section">
+      <div class="section-label">Implementation Decisions</div>
+      <div class="prd-body">
+        <p><strong>Módulos:</strong></p>
+        <p><code>oracle/grid.py</code> — query com LEFT JOIN em AUDITORIA_NOTA_FISCAL; filtros dinâmicos (Prestador, intervalo Vencimento); NULL → string vazia na coluna "Última Auditoria"</p>
+        <p><code>oracle/processo.py</code> — header + impostos (N via CONTA_PAGAR_IMPOSTO; P via SUM CONTA_PAGA_PARCELA_IMPOSTO); NM_RESPONSAVEL via v$session</p>
+        <p><code>comparador/motor.py</code> — função pura <code>(dados_erp: dict, dados_json: dict) → list[ItemAuditoria]</code>; seam de teste principal; sem Oracle, sem PDF</p>
+        <p><code>oracle/trilha.py</code> — INSERT append-only em AUDITORIA_NOTA_FISCAL + _ITEM; não sobrescreve execuções anteriores</p>
+        <p><code>ui/</code> — QThread com sinal <code>progress(nome, idx, total)</code>; modal com Cancelar após processo atual; relatório master-detail; exportação via openpyxl</p>
+        <p><strong>Dependência nova:</strong> <code>openpyxl</code> → adicionar a <code>requirements.txt</code></p>
+        <p><strong>A confirmar antes de implementar:</strong> mapeamento <code>CD_SIGLA_IMPOSTO</code> real via <code>SELECT CD_SIGLA_IMPOSTO, ST_IMPOSTO FROM TIPO_IMPOSTO</code> em homologação</p>
+      </div>
+    </div>
+
+    <!-- ─── TESTING DECISIONS ─── -->
+    <div class="section">
+      <div class="section-label">Testing Decisions</div>
+      <div class="seam-box">
+        <span class="seam-highlight">Seam: comparador/motor.py (interface pública)</span><br>
+        <br>
+        Testar via função pura — sem Oracle, sem PDF, sem QThread<br>
+        Input: dict ERP (mockado) + dict JSON (fixture existente em extracao_nfe/tests/)<br>
+        Output: list[ItemAuditoria] + ST_RESULTADO ('O'/'D')<br>
+        <br>
+        Casos obrigatórios:<br>
+        &nbsp;&nbsp;→ CNPJ com/sem máscara (→ OK após normalização)<br>
+        &nbsp;&nbsp;→ Razão social com acento/abreviação (→ Atenção, não Divergente)<br>
+        &nbsp;&nbsp;→ Número NFS-e com zeros à esquerda (→ OK)<br>
+        &nbsp;&nbsp;→ Imposto ausente em ambos os lados (→ OK)<br>
+        &nbsp;&nbsp;→ CBS/IBS sem TIPO_IMPOSTO correspondente (→ N/A)<br>
+        &nbsp;&nbsp;→ PDF não encontrado: nenhum ItemAuditoria, ST_RESULTADO = 'E'<br>
+        <br>
+        Prior art: <span style="color: var(--blue);">tests/ em extracao_nfe/</span> — seguir mesmo padrão pytest
+      </div>
+    </div>
+
+    <!-- ─── OUT OF SCOPE ─── -->
+    <div class="section">
+      <div class="section-label">Out of Scope</div>
+      <ul class="oos-list">
+        <li>Arquivamento / purge de AUDITORIA_NOTA_FISCAL (revisitar se volume crescer)</li>
+        <li>Auditoria de documentos que não sejam Nota Fiscal</li>
+        <li>CBS / IBS como campo comparável (aguardar parametrização em TIPO_IMPOSTO)</li>
+        <li>Filtro por Data de Pagamento (sem campo correspondente em CONTA_PAGAR_PARCELA)</li>
+        <li>valor_liquido como campo comparável (sem contraparte ERP definida)</li>
+        <li>Notificação automática de divergências (fora do escopo deste PRD)</li>
+      </ul>
+    </div>
+
+    <!-- ─── ISSUES ─── -->
+    <div class="section">
+      <div class="section-label">Issues — /to-issues output</div>
+      <ul class="issue-list">
+
+        <li class="issue-item">
+          <span class="issue-num">#48</span>
+          <span class="tag hitl">HITL</span>
+          <div class="issue-content">
+            <div class="issue-title">Setup: pacote auditoria_nfe/, config.py, oracledb thin, openpyxl em requirements.txt</div>
+            <div class="issue-desc">Estrutura de diretórios, conexão Oracle, variáveis de ambiente. Confirmar mapeamento <code>CD_SIGLA_IMPOSTO</code> via query em homologação.</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#49</span>
+          <span class="tag hitl">HITL</span>
+          <div class="issue-content">
+            <div class="issue-title">DDL: CREATE TABLE AUDITORIA_NOTA_FISCAL + AUDITORIA_NOTA_FISCAL_ITEM</div>
+            <div class="issue-desc">Executar no schema de homologação e produção. Revisar antes de executar — schema change irreversível.</div>
+            <div class="issue-blocked">← bloqueado por #48</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#50</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">oracle/grid.py — query de seleção com filtros dinâmicos</div>
+            <div class="issue-desc">LEFT JOIN em AUDITORIA_NOTA_FISCAL para coluna "Última Auditoria". NULL → string vazia. Filtros: Prestador (LIKE) e intervalo DT_VENCIMENTO_ORIGINAL.</div>
+            <div class="issue-blocked">← bloqueado por #49</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#51</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">oracle/processo.py — header + impostos N e P por processo</div>
+            <div class="issue-desc">3 queries: header+prestador/tomador, impostos ST_IMPOSTO='N', SUM impostos ST_IMPOSTO='P'. NM_RESPONSAVEL via <code>v$session</code>.</div>
+            <div class="issue-blocked">← bloqueado por #48</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#52</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">comparador/motor.py — função pura + testes TDD completos</div>
+            <div class="issue-desc">Seam principal. Todos os casos do mapeamento JSON↔ERP cobertos: normalização CNPJ, Razão Social, número NFS-e, impostos N/P, CBS/IBS N/A, PDF não encontrado.</div>
+            <div class="issue-blocked">← bloqueado por #48</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#53</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">oracle/trilha.py — INSERT append-only em AUDITORIA_NOTA_FISCAL[_ITEM]</div>
+            <div class="issue-desc">Grava cada execução como novo registro — nunca sobrescreve. Sequence para NO_AUDITORIA.</div>
+            <div class="issue-blocked">← bloqueado por #49, #51</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#54</span>
+          <span class="tag hitl">HITL</span>
+          <div class="issue-content">
+            <div class="issue-title">ui/tela_filtro.py — autocomplete Prestador + intervalo Vencimento</div>
+            <div class="issue-desc">Comportamento do autocomplete (mínimo de caracteres, timeout) requer validação com usuário real antes de implementar.</div>
+            <div class="issue-blocked">← bloqueado por #50</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#55</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">ui/tela_grid.py — grid com checkbox, coluna "Última Auditoria", botão Selecionar Todos</div>
+            <div class="issue-desc">NULL da query → célula vazia (string vazia, sem texto). Sem formatação especial nas linhas nunca auditadas.</div>
+            <div class="issue-blocked">← bloqueado por #50, #54</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#56</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">QThread + modal de progresso com botão Cancelar</div>
+            <div class="issue-desc">Sinal <code>progress(nome, idx, total)</code>. Flag <code>_stop_requested</code> checada entre processos. Cancelar: relatório mostra concluídos + banner "Auditoria cancelada — X de Y".</div>
+            <div class="issue-blocked">← bloqueado por #52, #53</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#57</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">ui/tela_relatorio.py — master-detail colorido + status "PDF não encontrado"</div>
+            <div class="issue-desc">Grid superior: 1 linha/Processo, Status geral. Grid inferior: Campo | Valor ERP | Valor NFS-e | Status. PDF não encontrado: linha única no detail, sem itens de comparação. Cores: verde=OK, vermelho=Divergente, amarelo=Atenção, cinza=N/A.</div>
+            <div class="issue-blocked">← bloqueado por #56</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#58</span>
+          <span class="tag afk">AFK</span>
+          <div class="issue-content">
+            <div class="issue-title">Exportação Excel/CSV via openpyxl — 1 linha por (Processo, Campo)</div>
+            <div class="issue-desc">Excel (<code>.xlsx</code>) por padrão. Filtro no diálogo de salvar permite <code>.csv</code>. Nome de arquivo sugerido: <code>auditoria_YYYYMMDD_HHMMSS.xlsx</code>.</div>
+            <div class="issue-blocked">← bloqueado por #57</div>
+          </div>
+        </li>
+
+        <li class="issue-item">
+          <span class="issue-num">#59</span>
+          <span class="tag hitl">HITL</span>
+          <div class="issue-content">
+            <div class="issue-title">PyInstaller .exe + integração menu Delphi (ShellExecute)</div>
+            <div class="issue-desc">Empacotamento e integração com ERP existente — requer deploy e teste em ambiente Windows real.</div>
+            <div class="issue-blocked">← bloqueado por #58</div>
+          </div>
+        </li>
+
+      </ul>
+    </div>
+
+    <!-- ─── STATS ─── -->
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-num" style="color: var(--purple);">6</span>
+        <span class="stat-label">Decisões do grill</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" style="color: var(--blue);">12</span>
+        <span class="stat-label">Issues geradas</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" style="color: var(--amber);">4</span>
+        <span class="stat-label">HITL</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" style="color: var(--green);">8</span>
+        <span class="stat-label">AFK</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" style="color: var(--green);">1</span>
+        <span class="stat-label">Seam de teste</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── PRINT NOTE ─── -->
+  <p style="text-align: center; margin-top: 1.5rem; font-size: 0.75rem; color: #444d56;">
+    Gerado por /grill-with-docs → /to-prd → /to-issues ·
+    <a href="https://github.com/mattpocock/skills" style="color: #58a6ff; text-decoration: none;">github.com/mattpocock/skills</a>
+    · Ctrl+P para imprimir
+  </p>
+
+</div>
+</body>
+</html>

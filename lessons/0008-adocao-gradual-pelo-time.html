@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 8 — Adoção Gradual pelo Time</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Phase timeline ─── */
+    .phase-timeline { margin: 2rem 0; }
+    .phase-row {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 0;
+      margin-bottom: 0;
+    }
+    .phase-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .phase-badge {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 0.75rem;
+      color: white;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+    .phase-line {
+      width: 2px;
+      flex: 1;
+      min-height: 1.5rem;
+      background: var(--border);
+      margin: 0 auto;
+    }
+    .phase-content {
+      padding: 0 0 2rem 1rem;
+    }
+    .phase-header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+      margin-top: 0.55rem;
+    }
+    .phase-name {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .phase-when {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .phase-content p {
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+    .phase-content ul {
+      margin-left: 1.2rem;
+      font-size: 0.87rem;
+      line-height: 1.7;
+    }
+    .phase-metric {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 5px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* ─── Constraint insight ─── */
+    .contrast-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .contrast-card {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+    }
+    .contrast-head {
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .contrast-head.bad  { background: #fee2e2; color: #991b1b; }
+    .contrast-head.good { background: #dcfce7; color: #166534; }
+    .contrast-body {
+      padding: 0.75rem 0.9rem;
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    /* ─── Anti-patterns ─── */
+    .antipattern {
+      border: 1.5px solid #fecaca;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+    }
+    .ap-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1rem;
+      background: #fff5f5;
+      cursor: pointer;
+    }
+    .ap-icon { color: #dc2626; font-weight: 900; font-size: 1rem; }
+    .ap-title { font-family: 'Helvetica Neue', Arial, sans-serif; font-weight: 700; font-size: 0.9rem; flex: 1; }
+    .ap-toggle { color: var(--muted); font-size: 0.8rem; font-family: 'Helvetica Neue', sans-serif; }
+    .ap-body {
+      padding: 0 1rem;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.25s ease, padding 0.2s;
+    }
+    .ap-body.open { max-height: 200px; padding: 0.75rem 1rem; }
+    .ap-body p { font-size: 0.87rem; line-height: 1.6; margin-bottom: 0.5rem; }
+    .ap-body p:last-child { margin-bottom: 0; }
+    .ap-fix { color: var(--success); font-weight: 600; }
+
+    /* ─── Scenario game ─── */
+    .scenario-game {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .sg-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sg-body { padding: 1.25rem; }
+    .sg-scenario {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    .sg-scenario strong { font-weight: 700; }
+    .sg-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .sg-btn {
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.83rem;
+      text-align: left;
+      line-height: 1.4;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sg-btn:hover  { border-color: var(--accent); background: var(--accent-light); }
+    .sg-btn.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .sg-btn.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .sg-btn.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.6; }
+    .sg-feedback {
+      margin-top: 0.75rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      min-height: 1.5rem;
+    }
+    .sg-progress {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.75rem;
+    }
+    .sg-score {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    @media (max-width: 540px) {
+      .contrast-grid { grid-template-columns: 1fr; }
+      .sg-options     { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 08 · Adoção</span>
+    <h1>Adoção Gradual pelo Time</h1>
+    <p class="lesson-subtitle">Como ir de "apresentei o processo" para "esse é o nosso processo" — sem forçar e sem perder o momentum.</p>
+  </header>
+
+  <!-- ─── THE CORE INSIGHT ─── -->
+  <h2>Por que a Adoção Falha (e como não falhar)</h2>
+
+  <p>A maioria das iniciativas de processo morre da mesma forma: alguém faz uma apresentação empolgante, o time concorda que "faz sentido", e duas semanas depois nada mudou. Cada um voltou para o jeito que já sabia fazer.</p>
+
+  <p>O motivo é simples: o processo estava na <em>memória das pessoas</em>, não nas <em>ferramentas</em>. Quando a pressão aumenta, a memória cede.</p>
+
+  <div class="contrast-grid">
+    <div class="contrast-card">
+      <div class="contrast-head bad">Processo na memória — falha</div>
+      <div class="contrast-body">
+        "Sempre escreva testes antes do código" — regra de time. Quando o prazo aperta, a regra escorrega. Depende de disciplina individual, não de estrutura.
+      </div>
+    </div>
+    <div class="contrast-card">
+      <div class="contrast-head good">Processo na ferramenta — funciona</div>
+      <div class="contrast-body">
+        Quando <code>/tdd</code> está ativo, o agente <em>não escreve código antes do teste</em> — ponto final. A restrição está no tooling, não na memória de ninguém.
+      </div>
+    </div>
+  </div>
+
+  <p>Isso é o argumento mais forte para o time: <strong>as skills não adicionam burocracia</strong> — elas <em>transferem</em> a responsabilidade da disciplina individual para a ferramenta.</p>
+
+  <!-- ─── 4 PHASES ─── -->
+  <h2>O Plano de 4 Fases</h2>
+
+  <div class="phase-timeline">
+
+    <!-- FASE 0 -->
+    <div class="phase-row">
+      <div class="phase-left">
+        <div class="phase-badge" style="background:#374151;">0</div>
+        <div class="phase-line"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name">Prove para você mesmo</span>
+          <span class="phase-when">Semana 1</span>
+        </div>
+        <p>Antes de convencer o time, convença-se. Pegue uma feature não-trivial do backlog e rode o processo completo — sozinho.</p>
+        <ul>
+          <li>Instale as skills no repositório (<code>/setup-matt-pocock-skills</code>)</li>
+          <li>Rode <code>/grill-with-docs</code> — documente as decisões que o grill revelou</li>
+          <li>Gere o PRD e as issues via <code>/to-prd</code> + <code>/to-issues</code></li>
+          <li>Compare com o ticket original: o que estava faltando?</li>
+        </ul>
+        <span class="phase-metric" style="background:#f3f4f6; color:#374151;">Métrica: o grill encontrou pelo menos 1 decisão que o ticket não tinha?</span>
+      </div>
+    </div>
+
+    <!-- FASE 1 -->
+    <div class="phase-row">
+      <div class="phase-left">
+        <div class="phase-badge" style="background:#2563eb;">1</div>
+        <div class="phase-line"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name">O time vê funcionar</span>
+          <span class="phase-when">Semanas 2–3</span>
+        </div>
+        <p>Leve o output da Fase 0 para uma retro ou sprint planning. Não "apresente o processo" — mostre o artefato real: o PRD com as 6 decisões que você não teria respondido sem o grill.</p>
+        <ul>
+          <li>Pergunte: <em>"Qual dessas vocês teriam respondido no ticket original?"</em></li>
+          <li>Mostre o <code>CONTEXT.md</code> que cresceu — o glossário do domínio que o processo construiu</li>
+          <li>Não mandate. <strong>Convide</strong>: quem quer tentar na próxima feature?</li>
+        </ul>
+        <span class="phase-metric" style="background:#dbeafe; color:#1d4ed8;">Métrica: pelo menos 1 dev além de você usou o /grill em uma feature?</span>
+      </div>
+    </div>
+
+    <!-- FASE 2 -->
+    <div class="phase-row">
+      <div class="phase-left">
+        <div class="phase-badge" style="background:#7c3aed;">2</div>
+        <div class="phase-line"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name">/grill + /to-prd viram padrão</span>
+          <span class="phase-when">Mês 1–2</span>
+        </div>
+        <p>Para features não-triviais (mais de 1 dia de trabalho), o grill e o PRD são o ponto de partida padrão — não exceção.</p>
+        <ul>
+          <li>O <code>CONTEXT.md</code> começa a ser referenciado em code reviews: <em>"Esse termo não está no glossário"</em></li>
+          <li>As issues do <code>/to-issues</code> passam a ter a classificação HITL/AFK como parte normal do processo</li>
+          <li>O <code>/tdd</code> fica para quem quiser adotar — ainda não é mandatório</li>
+        </ul>
+        <span class="phase-metric" style="background:#ede9fe; color:#6d28d9;">Métrica: o CONTEXT.md tem mais de 10 termos e os PRDs são gerados em &gt;50% das features?</span>
+      </div>
+    </div>
+
+    <!-- FASE 3 -->
+    <div class="phase-row">
+      <div class="phase-left">
+        <div class="phase-badge" style="background:#16a34a;">3</div>
+        <div class="phase-line" style="background: transparent;"></div>
+      </div>
+      <div class="phase-content">
+        <div class="phase-header">
+          <span class="phase-name">Pipeline completa</span>
+          <span class="phase-when">Mês 2+</span>
+        </div>
+        <p>O <code>/tdd</code> entra para issues AFK. O time confia na classificação porque as issues AFK têm seams de teste bem definidos no PRD — o CI detecta erros antes do review.</p>
+        <ul>
+          <li>Issues AFK são executadas pelo agente sem interrupção; o PR é aberto automaticamente</li>
+          <li>Issues HITL continuam com aprovação humana — a classificação protege as decisões sensíveis</li>
+          <li>O processo não pertence mais a você — pertence ao time</li>
+        </ul>
+        <span class="phase-metric" style="background:#dcfce7; color:#166534;">Métrica: o time usa as skills sem precisar ser lembrado?</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── ANTI-PATTERNS ─── -->
+  <h2>Anti-padrões — Clique para Expandir</h2>
+
+  <div class="antipattern">
+    <div class="ap-head" onclick="toggleAP(this)">
+      <span class="ap-icon">✗</span>
+      <span class="ap-title">Mandar adotar o processo inteiro no dia 1</span>
+      <span class="ap-toggle">ver →</span>
+    </div>
+    <div class="ap-body">
+      <p>Exigir grill + PRD + issues + TDD de uma vez cria resistência imediata. O time sente que trocou uma burocracia por outra. Cada nova camada parece overhead antes que a anterior tenha provado valor.</p>
+      <p class="ap-fix">✓ Comece só com o /grill. Quando o time sentir o valor, as outras etapas se justificam sozinhas.</p>
+    </div>
+  </div>
+
+  <div class="antipattern">
+    <div class="ap-head" onclick="toggleAP(this)">
+      <span class="ap-icon">✗</span>
+      <span class="ap-title">Usar só em features novas, ignorar código legado</span>
+      <span class="ap-toggle">ver →</span>
+    </div>
+    <div class="ap-body">
+      <p>Código legado frequentemente se beneficia mais do grill do que código novo — exatamente porque tem mais contexto implícito, mais decisões não documentadas e mais risco de regressão.</p>
+      <p class="ap-fix">✓ Use o /grill especialmente quando tocar em código que "ninguém sabe bem como funciona". É onde mais ambiguidade existe.</p>
+    </div>
+  </div>
+
+  <div class="antipattern">
+    <div class="ap-head" onclick="toggleAP(this)">
+      <span class="ap-icon">✗</span>
+      <span class="ap-title">Deixar o CONTEXT.md parar de crescer</span>
+      <span class="ap-toggle">ver →</span>
+    </div>
+    <div class="ap-body">
+      <p>O CONTEXT.md que para de crescer é o CONTEXT.md que o time para de ler. Ele precisa ser uma fonte viva — se uma sessão de grill não atualizou o documento, provavelmente não foi uma sessão de <code>/grill-with-docs</code> de verdade.</p>
+      <p class="ap-fix">✓ Verifique o CONTEXT.md depois de cada grill. Se nada foi adicionado em 2 semanas de desenvolvimento ativo, algo está errado.</p>
+    </div>
+  </div>
+
+  <div class="antipattern">
+    <div class="ap-head" onclick="toggleAP(this)">
+      <span class="ap-icon">✗</span>
+      <span class="ap-title">Tratar AFK como "não precisa de review"</span>
+      <span class="ap-toggle">ver →</span>
+    </div>
+    <div class="ap-body">
+      <p>AFK significa que o agente executa <em>sem interrupção durante o processo</em> — não que o PR seja merged automaticamente. O code review continua acontecendo. AFK é sobre autonomia de execução, não sobre dispensa de revisão humana.</p>
+      <p class="ap-fix">✓ Mantenha o processo de PR intacto. O que muda é que você revisa o resultado, não acompanha cada passo da execução.</p>
+    </div>
+  </div>
+
+  <!-- ─── SCENARIO GAME ─── -->
+  <h2>Exercício: Qual Fase ou Anti-padrão?</h2>
+
+  <p>Para cada cenário, identifique a resposta certa.</p>
+
+  <div class="scenario-game">
+    <div class="sg-header">Classificador de cenários de adoção</div>
+    <div class="sg-body">
+      <div class="sg-progress" id="sg-progress">1 de 5</div>
+      <div class="sg-scenario" id="sg-scenario"></div>
+      <div class="sg-options" id="sg-options"></div>
+      <div class="sg-feedback" id="sg-feedback"></div>
+      <div class="sg-score" id="sg-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. Por que "processo na ferramenta" é mais robusto do que "processo na memória"?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Ferramentas não são mais rápidas que memória — a robustez é sobre consistência, não velocidade.">
+          Porque a ferramenta executa mais rápido do que a pessoa consegue lembrar de fazer
+        </button>
+        <button class="option" data-explanation="✓ Correto! Memória cede sob pressão. A ferramenta executa a restrição independentemente de quem está usando ou como está se sentindo.">
+          Porque a ferramenta executa a restrição independentemente de pressão, cansaço ou experiência do dev
+        </button>
+        <button class="option" data-wrong="Não. Não é sobre documentação — é sobre onde a disciplina reside: na memória individual ou no tooling.">
+          Porque a ferramenta gera documentação automática que a memória não produz
+        </button>
+        <button class="option" data-wrong="Não. A ferramenta não substitui o julgamento humano — ela garante que o processo seja seguido.">
+          Porque elimina a necessidade de julgamento humano nas decisões de processo
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Na Fase 1, você leva o output do grill para o time. Qual é o objetivo correto dessa apresentação?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! O objetivo é mostrar o artefato real e convidar curiosidade — não mandar adotar. A adoção voluntária a partir de evidência concreta é mais duradoura do que a mandatória.">
+          Mostrar o artefato real (PRD, decisões do grill) e convidar quem quiser tentar
+        </button>
+        <button class="option" data-wrong="Não. Definir prazo para adoção obrigatória na Fase 1 é o anti-padrão de 'mandar adotar tudo no dia 1'.">
+          Definir um prazo para que todos usem o processo nas próximas features
+        </button>
+        <button class="option" data-wrong="Não. O objetivo não é treinar na ferramenta — é mostrar o valor do processo através de evidência concreta.">
+          Treinar o time a usar o Claude Code com as skills instaladas
+        </button>
+        <button class="option" data-wrong="Não. Pedir permissão para continuar usando enfraquece o momentum — o objetivo é criar demanda, não pedir autorização.">
+          Pedir permissão para continuar usando o processo nas suas próprias features
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">3. O que significa a métrica "o time usa as skills sem precisar ser lembrado"?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Ter as skills instaladas é apenas configuração — não indica adoção real.">
+          As skills estão instaladas no repositório e disponíveis para todos
+        </button>
+        <button class="option" data-wrong="Não. Usar em todas as features indiscriminadamente não é o objetivo — o objetivo é uso autônomo onde faz sentido.">
+          Todos os devs usam as skills em 100% das features sem exceção
+        </button>
+        <button class="option" data-wrong="Não. Conhecer o comando não é o mesmo que internalizar o processo.">
+          O time conhece o comando /grill e consegue executá-lo quando solicitado
+        </button>
+        <button class="option" data-explanation="✓ Correto! A Fase 3 é atingida quando o processo virou hábito de time — ninguém precisa ser lembrado porque o fluxo grill→PRD→issues→TDD é o jeito natural de começar uma feature.">
+          O processo virou hábito — o time inicia features com o grill naturalmente, sem ser solicitado
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">4. Um dev diz: "Terminei a issue AFK — o agente abriu o PR, então não precisa de code review." O que está errado?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Issues AFK são executadas autonomamente por design — o problema não é a execução autônoma em si.">
+          Issues AFK não devem ser executadas autonomamente — sempre requerem supervisão
+        </button>
+        <button class="option" data-wrong="Não. O PR do agente passa pelo CI normalmente — o CI não substitui o code review humano, mas não é esse o erro aqui.">
+          O agente não sabe abrir PRs — isso precisa ser feito pelo dev manualmente
+        </button>
+        <button class="option" data-explanation="✓ Correto! AFK = sem interrupção durante a execução, não sem review. O PR continua sendo revisado normalmente. O que muda é que o dev não precisou acompanhar cada passo do agente.">
+          AFK significa autonomia de execução, não dispensa de code review — o PR ainda é revisado
+        </button>
+        <button class="option" data-wrong="Não. A classificação HITL/AFK é feita pelo /to-issues, não pelo dev manualmente.">
+          O dev deveria ter reclassificado a issue como HITL antes de deixar o agente executar
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes:</strong>
+      <a href="https://medium.com/@creativeaininja/matt-pococks-skills-repo-is-engineering-discipline-in-markdown-bbcc18a04ff5" target="_blank">Engineering Discipline in Markdown (Medium)</a>
+      ·
+      <a href="https://agentpedia.codes/blog/matt-pocock-skills-real-engineers-guide" target="_blank">Skills Deep Dive (Agentpedia)</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0007-setup-e-context-md.html">← Lição 7: Setup e CONTEXT.md</a>
+      · <a href="./0001-a-pipeline-completa.html">Revisar a pipeline completa →</a>
+    </p>
+    <div class="teacher-nudge">
+      Pronto para começar? Descreva em qual fase você está hoje — e o agente ajuda a definir o próximo passo concreto para o seu time.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Anti-pattern toggles ──────────────────────────────────────────────
+function toggleAP(head) {
+  const body = head.nextElementSibling;
+  const toggle = head.querySelector('.ap-toggle');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open');
+  toggle.textContent = isOpen ? 'ver →' : 'fechar ↑';
+}
+
+// ─── Scenario game ─────────────────────────────────────────────────────
+const scenarios = [
+  {
+    text: 'O gerente de produto quer que toda feature use a pipeline completa a partir de segunda-feira. O time não foi consultado e nunca usou nenhuma das skills.',
+    options: ['Fase 0 — correto, começar pequeno', 'Fase 1 — mostrar o artefato real', 'Anti-padrão: adotar tudo no dia 1', 'Fase 3 — processo já virou hábito'],
+    correct: 2,
+    explanation: 'Anti-padrão clássico: mandar adotar o processo inteiro sem construir o "porquê" primeiro. O time vai resistir porque não viu o valor.'
+  },
+  {
+    text: 'Após usar o /grill em uma feature, você leva o PRD para a retro e pergunta: "Qual dessas 5 decisões vocês teriam colocado no ticket original?" Dois devs ficam curiosos e querem tentar.',
+    options: ['Fase 0 — provando para você mesmo', 'Fase 1 — o time vê funcionar ✓', 'Anti-padrão: ignorar código legado', 'Fase 3 — pipeline completa'],
+    correct: 1,
+    explanation: 'Fase 1 executada corretamente: você mostrou o artefato real, fez a pergunta certa e criou demanda voluntária — sem mandar.'
+  },
+  {
+    text: 'O agente executou uma issue AFK, todos os testes passaram no CI, e o dev faz merge sem ler o código produzido.',
+    options: ['Fase 2 — /grill + /to-prd como padrão', 'Fase 3 — pipeline completa', 'Anti-padrão: AFK como dispensa de review', 'Fase 1 — o time vê funcionar'],
+    correct: 2,
+    explanation: 'Anti-padrão: AFK = autonomia de execução, não dispensa de code review. O CI valida comportamento — o review valida legibilidade, segurança e aderência ao padrão do time.'
+  },
+  {
+    text: 'O CONTEXT.md tem 15 termos e o time o cita em code reviews: "esse campo deveria usar o termo \'Prestador\', não \'fornecedor\'". PRDs são gerados para a maioria das features. /tdd ainda não foi adotado.',
+    options: ['Fase 0 — provando para você mesmo', 'Fase 2 — /grill + PRD como padrão ✓', 'Anti-padrão: CONTEXT.md parou de crescer', 'Fase 3 — pipeline completa'],
+    correct: 1,
+    explanation: 'Fase 2 bem-sucedida: o CONTEXT.md está vivo, os PRDs são padrão, e o /tdd ainda pode esperar. O progresso é sequencial — não precisa ter tudo ao mesmo tempo.'
+  },
+  {
+    text: 'O time precisou modificar uma funcionalidade crítica que "ninguém lembra bem como funciona". O dev foi direto ao código sem rodar o /grill porque "não é uma feature nova".',
+    options: ['Fase 1 — correto para código existente', 'Fase 2 — /tdd é suficiente aqui', 'Anti-padrão: ignorar código legado', 'Fase 0 — precisa provar o valor primeiro'],
+    correct: 2,
+    explanation: 'Anti-padrão: código legado opaco é exatamente onde o /grill tem mais valor. A frase "ninguém lembra bem como funciona" é o gatilho para rodar o grill, não para ignorá-lo.'
+  }
+];
+
+let sg_current = 0, sg_correct = 0;
+
+function renderScenario() {
+  if (sg_current >= scenarios.length) {
+    document.getElementById('sg-scenario').textContent = '';
+    document.getElementById('sg-options').innerHTML = '';
+    document.getElementById('sg-progress').textContent = '';
+    const score = document.getElementById('sg-score');
+    score.style.display = 'block';
+    const pct = Math.round(sg_correct / scenarios.length * 100);
+    score.textContent = `${sg_correct}/${scenarios.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito!' : pct >= 60 ? 'Bom resultado — revise os erros.' : 'Revise os anti-padrões e tente novamente.'}`;
+    return;
+  }
+  const s = scenarios[sg_current];
+  document.getElementById('sg-progress').textContent = `${sg_current + 1} de ${scenarios.length}`;
+  document.getElementById('sg-scenario').innerHTML = s.text;
+  document.getElementById('sg-feedback').textContent = '';
+
+  const opts = document.getElementById('sg-options');
+  opts.innerHTML = '';
+  s.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'sg-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      const isCorrect = i === s.correct;
+      if (isCorrect) { btn.classList.add('correct'); sg_correct++; }
+      else { btn.classList.add('wrong'); opts.children[s.correct].classList.add('reveal'); }
+      opts.querySelectorAll('.sg-btn').forEach(b => { if (!b.classList.contains('correct') && !b.classList.contains('wrong') && !b.classList.contains('reveal')) b.classList.add('wrong'); });
+      const fb = document.getElementById('sg-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + s.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { sg_current++; renderScenario(); }, 2200);
+    });
+    opts.appendChild(btn);
+  });
+}
+
+renderScenario();
+</script>
+</body>
+</html>

@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 12 (Capstone) — Do Ticket ao Merge</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Pipeline timeline ─── */
+    .pipeline {
+      margin: 2rem 0;
+      position: relative;
+    }
+
+    .pipeline-track {
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      scrollbar-width: thin;
+    }
+
+    .step-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+      width: 130px;
+      cursor: pointer;
+    }
+
+    .step-connector {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      padding-top: 22px;
+      color: var(--muted);
+      font-size: 1.2rem;
+      padding-left: 2px;
+      padding-right: 2px;
+    }
+
+    .step-node {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      background: white;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      z-index: 1;
+    }
+    .step-wrap.active .step-node {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      transform: scale(1.1);
+    }
+    .step-wrap:hover .step-node {
+      border-color: var(--accent);
+      transform: scale(1.05);
+    }
+
+    .step-label {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 0.4rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .step-wrap.active .step-label { color: var(--accent); }
+
+    .step-skill {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.65rem;
+      text-align: center;
+      margin-top: 0.2rem;
+      color: var(--muted);
+    }
+    .step-wrap.active .step-skill { color: var(--accent); }
+
+    /* ─── Detail panel ─── */
+    .step-detail {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 1.5rem;
+      min-height: 280px;
+      transition: min-height 0.2s;
+    }
+
+    .sd-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .sd-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: white;
+      flex-shrink: 0;
+    }
+    .sd-title {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .sd-skill-tag {
+      margin-left: auto;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.78rem;
+      background: var(--code-bg);
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .sd-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .sd-panel {
+      padding: 1.1rem 1.25rem;
+      font-size: 0.86rem;
+      line-height: 1.7;
+    }
+    .sd-panel + .sd-panel {
+      border-left: 1px solid var(--border);
+      background: #fafaf8;
+    }
+    .sd-panel-title {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .sd-panel ul { margin-left: 1.1rem; }
+    .sd-panel li { margin-bottom: 0.2rem; }
+    .sd-lesson-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-top: 0.75rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .sd-lesson-link:hover { text-decoration: underline; }
+
+    /* ─── Artifact wall ─── */
+    .artifact-wall {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      margin: 1.5rem 0;
+    }
+    .artifact-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 0.7rem 0.8rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .artifact-icon { font-size: 1.1rem; display: block; margin-bottom: 0.3rem; }
+    .artifact-name { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+    .artifact-desc { color: var(--muted); font-size: 0.72rem; }
+
+    /* ─── Integration quiz intro ─── */
+    .capstone-intro {
+      background: linear-gradient(135deg, #1e1e2e 0%, #24273a 100%);
+      color: #cdd6f4;
+      border-radius: 10px;
+      padding: 1.5rem 1.75rem;
+      margin: 2rem 0;
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+    .ci-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .ci-stat {
+      display: inline-block;
+      background: rgba(255,255,255,0.1);
+      border-radius: 5px;
+      padding: 0.2rem 0.6rem;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.82rem;
+      margin: 0.2rem 0.3rem 0.2rem 0;
+    }
+
+    @media (max-width: 640px) {
+      .sd-body        { grid-template-columns: 1fr; }
+      .sd-panel + .sd-panel { border-left: none; border-top: 1px solid var(--border); }
+      .artifact-wall  { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 12 · Capstone</span>
+    <h1>Do Ticket ao Merge</h1>
+    <p class="lesson-subtitle">A pipeline completa em uma timeline. Clique em cada etapa para ver o que aconteceu no projeto <code>auditoria_nfe</code>.</p>
+  </header>
+
+  <!-- ─── BEFORE ─── -->
+  <h2>O Que Havia Antes</h2>
+  <p>Um ticket de 2 linhas. Sem decisões documentadas. Sem seam de teste. Sem classificação de o que o agente pode fazer sozinho.</p>
+
+  <div style="background: #fff5f5; border: 1.5px solid #fecaca; border-radius: 8px; padding: 1rem 1.25rem; font-family: 'SF Mono', monospace; font-size: 0.83rem; line-height: 1.8; margin-bottom: 1.5rem;">
+    <span style="color: #991b1b; font-weight: 700;"># Ticket original</span><br>
+    <br>
+    <span style="color: #374151;"><strong>Título:</strong> Criar módulo de auditoria de NFS-e</span><br>
+    <span style="color: #374151;"><strong>Descrição:</strong> Verificar se os impostos pagos no ERP</span><br>
+    <span style="color: #374151;">correspondem aos valores da nota fiscal.</span><br>
+    <br>
+    <span style="color: #9ca3af; font-style: italic;">— sem estimativa, sem decisões, sem seam de teste —</span>
+  </div>
+
+  <!-- ─── PIPELINE TIMELINE ─── -->
+  <h2>A Pipeline — Clique em Cada Etapa</h2>
+
+  <div class="pipeline">
+    <div class="pipeline-track" id="pipeline-track"></div>
+    <div class="step-detail" id="step-detail"></div>
+  </div>
+
+  <!-- ─── ARTIFACT WALL ─── -->
+  <h2>Artefatos Produzidos</h2>
+  <p>Tudo que existe ao final da pipeline que não existia no ticket original:</p>
+
+  <div class="artifact-wall">
+    <div class="artifact-card">
+      <span class="artifact-icon">📄</span>
+      <span class="artifact-name">CONTEXT.md</span>
+      <span class="artifact-desc">15 termos canônicos do domínio — Processo, Prestador, Status Divergente...</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">🏛</span>
+      <span class="artifact-name">ADR 0001 + 0002</span>
+      <span class="artifact-desc">Python standalone + append-only — com motivo, alternativas rejeitadas, consequências</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">📋</span>
+      <span class="artifact-name">PRD</span>
+      <span class="artifact-desc">7 seções, seam único (QThread), 6 user stories, escopo explícito</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">🎫</span>
+      <span class="artifact-name">12 Issues</span>
+      <span class="artifact-desc">#48–#59, classificadas HITL/AFK, com dependências ordenadas</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">🧪</span>
+      <span class="artifact-name">Testes de Regressão</span>
+      <span class="artifact-desc">Um teste por issue AFK — documentam comportamento e bloqueiam regressão</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">🔀</span>
+      <span class="artifact-name">PRs com história</span>
+      <span class="artifact-desc">Cada PR referencia a issue, que referencia o PRD, que referencia os ADRs</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">🩺</span>
+      <span class="artifact-name">Loop de Diagnóstico</span>
+      <span class="artifact-desc">Para bugs futuros: script isolado + hipóteses formatadas + teste de regressão</span>
+    </div>
+    <div class="artifact-card">
+      <span class="artifact-icon">📋</span>
+      <span class="artifact-name">Handoffs</span>
+      <span class="artifact-desc">Alternativas rejeitadas + constraints mid-sessão preservados para próximas sessões</span>
+    </div>
+  </div>
+
+  <!-- ─── CAPSTONE STATS ─── -->
+  <div class="capstone-intro">
+    <div class="ci-title">auditoria_nfe — do ticket ao merge</div>
+    <div style="margin-bottom: 0.75rem; font-size: 0.85rem; opacity: 0.8;">O que a pipeline produziu para um ticket de 2 linhas:</div>
+    <span class="ci-stat">6 decisões documentadas</span>
+    <span class="ci-stat">2 ADRs criados</span>
+    <span class="ci-stat">12 issues geradas</span>
+    <span class="ci-stat">4 HITL + 8 AFK</span>
+    <span class="ci-stat">15 termos no CONTEXT.md</span>
+    <span class="ci-stat">1 seam de teste</span>
+    <div style="margin-top: 1rem; font-size: 0.83rem; opacity: 0.7;">
+      Pergunta para o time: <em>"Quantas dessas 6 decisões estariam no ticket original?"</em>
+    </div>
+  </div>
+
+  <!-- ─── INTEGRATION QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Quiz de Integração — A Pipeline Completa</div>
+    <div class="quiz-subtitle">Questões que cruzam múltiplas lições. Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. Um dev está no meio de uma sessão de <code>/tdd</code> para a issue #52 (AFK) quando o contexto acaba. Qual é a sequência correta?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Compact resume na mesma sessão — mas aqui o dev precisa transferir o trabalho, não apenas comprimir. Além disso, o estado do TDD (qual teste estava RED) precisa ser preservado explicitamente.">
+          Compact → continuar na mesma sessão → seguir o RED que estava escrito
+        </button>
+        <button class="option" data-explanation="✓ Correto! /handoff preserva: qual teste estava RED, qual hipótese sendo testada, alternativas rejeitadas. Nova sessão carrega o handoff → retoma o /tdd exatamente onde parou — sem redescoberta.">
+          /handoff (registrar teste RED + estado) → nova sessão → carregar handoff → retomar /tdd
+        </button>
+        <button class="option" data-wrong="Não. Reclassificar para HITL seria um retrocesso — AFK significa que o agente pode executar sem interrupção. O problema é de contexto, não de classificação.">
+          Reclassificar a issue para HITL → dev humano termina o código manualmente
+        </button>
+        <button class="option" data-wrong="Não. Recomeçar do grill seria desperdício — o PRD, as issues e os ADRs já existem. Só o contexto da sessão precisa ser preservado.">
+          Recomeçar do /grill-with-docs para recuperar o contexto completo da feature
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">2. O PRD do <code>auditoria_nfe</code> definiu o seam de teste como "QThread com progress signal". Por que esse seam específico, e não os métodos internos de comparação?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. QThread não é mais fácil de testar que métodos internos — na verdade é mais complexo. O critério não é facilidade de mock.">
+          Porque QThread é mais fácil de mockar do que métodos internos de comparação
+        </button>
+        <button class="option" data-wrong="Não. O número de testes não determina o seam — o seam é definido pela arquitetura, não pelo volume de cobertura que gera.">
+          Porque a partir do QThread é possível escrever mais testes com menos código
+        </button>
+        <button class="option" data-wrong="Não. O grill não escolhe seams por popularidade de framework — escolhe pelo ponto mais alto na árvore de chamadas que ainda é injetável.">
+          Porque PySide6 QThread é o framework recomendado pelo mattpocock/skills para operações longas
+        </button>
+        <button class="option" data-explanation="✓ Correto! O seam fica no ponto mais alto possível — um único ponto de injeção que cobre todas as operações longas. Testar os métodos internos criaria múltiplos seams e acoplaria os testes à implementação, não ao comportamento.">
+          Porque é o ponto mais alto na árvore de chamadas que cobre todas as operações longas com uma única injeção
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. O bug "Status Divergente aparecendo quando todos os campos mostram OK" passa pelo <code>/diagnose</code>. Qual é o primeiro passo — antes de ler o código?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! Fase 1 do /diagnose: construir o loop de feedback (red-capable + determinístico + rápido) antes de qualquer leitura de código ou hipótese. Sem o loop, qualquer fix é uma aposta.">
+          Construir um script isolado que reproduz o bug deterministicamente com dados fixos — o loop de feedback
+        </button>
+        <button class="option" data-wrong="Não. Levantar hipóteses antes do loop é o erro que o /diagnose previne. Sem sinal pass/fail, as hipóteses não são falsificáveis.">
+          Levantar 3–5 hipóteses sobre a causa, ranqueadas por probabilidade, antes de testar
+        </button>
+        <button class="option" data-wrong="Não. O CONTEXT.md define os Status canônicos, mas não substitui o loop de feedback — você precisa reproduzir o bug antes de diagnosticá-lo.">
+          Ler o CONTEXT.md para verificar a definição correta de Status Divergente e OK
+        </button>
+        <button class="option" data-wrong="Não. Adicionar logs antes do loop é a Fase 4. Sem saber onde o bug ocorre (Fase 1 e 2), os logs são espalhados aleatoriamente.">
+          Adicionar logs nos métodos de comparação para ver os valores no momento do bug
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">4. Um novo dev entra no time e precisa continuar a issue #55 (AFK). Quais documentos ele precisa ler para começar — e em que ordem?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Ler o código-fonte primeiro sem contexto de domínio é ineficiente — o CONTEXT.md e o PRD existem exatamente para evitar reconstrução de contexto a partir do código.">
+          Código-fonte → commits recentes → issue #55 no GitHub
+        </button>
+        <button class="option" data-wrong="Não. Começar pelo handoff sem o CONTEXT.md significa que os termos canônicos (Processo, Prestador, Status) não vão fazer sentido — o glossário precisa vir antes.">
+          Handoff da sessão anterior → issue #55 → ADRs relevantes
+        </button>
+        <button class="option" data-explanation="✓ Correto! CONTEXT.md dá o vocabulário do domínio. ADRs explicam as decisões que não podem ser revertidas. PRD define o escopo e o seam. Issue #55 dá o trabalho específico. Handoff preserva o estado da sessão anterior. Essa ordem evita reconstruir contexto a partir do código.">
+          CONTEXT.md → ADRs → PRD → issue #55 → handoff da sessão anterior
+        </button>
+        <button class="option" data-wrong="Não. O PRD sem os ADRs deixa o dev sem entender por que certas decisões foram tomadas (ex: por que append-only, por que Python standalone). Ele pode questionar decisões encerradas.">
+          PRD → issue #55 → perguntar ao tech lead sobre dúvidas de contexto
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Este é o material de apresentação para o time.</strong> Projete esta lição no primeiro dia e percorra a timeline ao vivo. A pergunta de fechamento — "Quantas dessas 6 decisões estariam no ticket original?" — é o argumento central.
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0011-handoff-contexto-entre-sessoes.html">← Lição 11: Handoff</a>
+      · <a href="./0001-a-pipeline-completa.html">Revisão: Lição 1</a>
+      · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet →</a>
+      · <a href="../lessons/0006-script-apresentacao-time.html">Script de apresentação →</a>
+    </p>
+    <div class="teacher-nudge">
+      Pronto para apresentar. Você tem o script (Lição 6), o output real do grill (reference/grill-output-auditoria-nfe.html), o cheat sheet e esta capstone. Boa apresentação.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Step data ─────────────────────────────────────────────────────────
+const steps = [
+  {
+    num: '00',
+    label: 'Ticket\nOriginal',
+    skill: '(sem skill)',
+    color: '#6b7280',
+    title: 'O Ticket Antes da Pipeline',
+    left: {
+      title: 'O que havia',
+      items: [
+        '2 linhas de descrição',
+        'Sem decisões documentadas',
+        'Sem seam de teste',
+        'Sem classificação HITL/AFK',
+        'Sem CONTEXT.md',
+      ]
+    },
+    right: {
+      title: 'O risco',
+      items: [
+        'Dev começa a codar sem saber se é módulo Delphi ou app Python',
+        'Primeiro PR vai voltar com "e o teste?"',
+        'Impostos CBS/IBS vs. ERP não mapeados',
+        'Cancelamento de processo não especificado',
+      ]
+    },
+    lesson: null,
+  },
+  {
+    num: '01',
+    label: 'Grill',
+    skill: '/grill-with-docs',
+    color: '#2563eb',
+    title: '/grill-with-docs — Decisões Antes do Código',
+    left: {
+      title: 'O que aconteceu',
+      items: [
+        '6 decisões resolvidas uma por uma',
+        'Python standalone (não módulo Delphi) → ADR 0001',
+        'Trilha append-only (não sobrescrever) → ADR 0002',
+        'NM_RESPONSAVEL via v$session',
+        'Cancelamento após processo atual',
+        'Export Excel + CSV opcional',
+      ]
+    },
+    right: {
+      title: 'Artefatos produzidos',
+      items: [
+        'CONTEXT.md atualizado (15 termos)',
+        'ADR 0001: Python standalone',
+        'ADR 0002: append-only',
+        'Glossário: Processo, Prestador, Status Divergente...',
+        'Alternativas rejeitadas documentadas',
+      ]
+    },
+    lesson: '0002-como-o-grill-funciona.html',
+    lessonLabel: 'Lição 2: Como o grill funciona',
+  },
+  {
+    num: '02',
+    label: 'PRD',
+    skill: '/to-prd',
+    color: '#7c3aed',
+    title: '/to-prd — O Documento de Alinhamento',
+    left: {
+      title: 'O que aconteceu',
+      items: [
+        '7 seções geradas a partir das respostas do grill',
+        'Seam único definido: QThread com progress signal',
+        '6 user stories com critérios de aceite',
+        'Escopo explícito: o que NÃO está no MVP',
+        'Decisões de implementação sem mencionar arquivos',
+      ]
+    },
+    right: {
+      title: 'O que o PRD evitou',
+      items: [
+        'Dev criando API REST (fora do escopo)',
+        'Testes acoplados à implementação interna',
+        'Seam fragmentado em múltiplos pontos',
+        'Revisão de PRD pelo PM antes de qualquer linha de código',
+      ]
+    },
+    lesson: '0003-anatomia-do-prd.html',
+    lessonLabel: 'Lição 3: Anatomia do PRD',
+  },
+  {
+    num: '03',
+    label: 'Issues',
+    skill: '/to-issues',
+    color: '#0891b2',
+    title: '/to-issues — Fatias Verticais com Classificação',
+    left: {
+      title: 'O que aconteceu',
+      items: [
+        '12 issues geradas (#48–#59)',
+        '4 HITL: schema DB, loop principal, parser NFS-e, relatório master-detail',
+        '8 AFK: export Excel, progress modal, cancelamento, diagnóstico, logging...',
+        'Ordenadas por dependência (blockers primeiro)',
+        'Cada issue = fatia vertical completa',
+      ]
+    },
+    right: {
+      title: 'Artefatos produzidos',
+      items: [
+        'GitHub Issues #48–#59 publicadas',
+        'Labels: needs-human (HITL) e ready-for-agent (AFK)',
+        'Campo blocked-by preenchido nas dependências',
+        'Cada issue referencia a seção do PRD correspondente',
+      ]
+    },
+    lesson: '0004-to-issues-e-vertical-slices.html',
+    lessonLabel: 'Lição 4: /to-issues e vertical slices',
+  },
+  {
+    num: '04',
+    label: 'HITL',
+    skill: '(humano aprova)',
+    color: '#d97706',
+    title: 'Issues HITL — Decisão Humana Antes de Executar',
+    left: {
+      title: 'O que aconteceu',
+      items: [
+        'Dev revisou e aprovou issues #48–#51',
+        '#48 (schema SQLite): confirmou tipos e índices',
+        '#49 (loop principal): confirmou ordem de comparação',
+        '#50 (parser NFS-e): confirmou normalização de CNPJ PF',
+        '#51 (relatório): confirmou colunas e hierarquia',
+      ]
+    },
+    right: {
+      title: 'Por que HITL aqui',
+      items: [
+        'Schema é difícil de reverter depois de dados existirem',
+        'Ordem de comparação afeta todos os outros módulos',
+        'Normalização de CNPJ tem edge case (PF = 11 dígitos)',
+        'Relatório master-detail tem formato aprovado pelo cliente',
+      ]
+    },
+    lesson: '0004-to-issues-e-vertical-slices.html',
+    lessonLabel: 'Lição 4: HITL vs. AFK',
+  },
+  {
+    num: '05',
+    label: 'TDD',
+    skill: '/tdd',
+    color: '#16a34a',
+    title: '/tdd — Red, Green, Refactor',
+    left: {
+      title: 'Issue #52 (AFK) — modelo de dados SQLite',
+      items: [
+        'RED: test_nm_responsavel_vem_de_v_session() escrito → falha',
+        'GREEN: NM_RESPONSAVEL populado via v$session → passa',
+        'REFACTOR: extrair query para helper isolado',
+        'Repetido para cada uma das 8 issues AFK',
+        'Cada issue: 1 teste de regressão que documenta o comportamento',
+      ]
+    },
+    right: {
+      title: 'O que o TDD garantiu',
+      items: [
+        'NM_RESPONSAVEL nunca mais vai depender de campo digitável',
+        'Cancelamento nunca vai interromper processo no meio',
+        'Export Excel sempre vai gerar célula em branco (não erro) para N/A',
+        'Cada bug futuro tem um teste de regressão antes do fix',
+      ]
+    },
+    lesson: '0005-tdd-red-green-refactor.html',
+    lessonLabel: 'Lição 5: TDD Red-Green-Refactor',
+  },
+  {
+    num: '06',
+    label: 'Merge',
+    skill: '(PR → CI → merge)',
+    color: '#374151',
+    title: 'PR Aberto → CI Verde → Code Review → Merge',
+    left: {
+      title: 'O que aconteceu',
+      items: [
+        'Agente abriu PR para cada issue AFK com descrição gerada',
+        'CI rodou os testes de regressão — verde',
+        'Code review: revisor leu o PR, não acompanhou cada passo',
+        'PR referencia a issue, que referencia o PRD, que referencia os ADRs',
+        'Merge. Feature entregue.',
+      ]
+    },
+    right: {
+      title: 'O que a pipeline entregou além do código',
+      items: [
+        'Trilha completa de decisões: ticket → grill → PRD → issue → PR',
+        'CONTEXT.md como glossário permanente do domínio',
+        'ADRs como memória das decisões irresversíveis',
+        'Testes como documentação executável',
+        'Handoffs para continuar o trabalho sem perder contexto',
+      ]
+    },
+    lesson: '0008-adocao-gradual-pelo-time.html',
+    lessonLabel: 'Lição 8: Adoção gradual',
+  },
+];
+
+// ─── Render track ──────────────────────────────────────────────────────
+let activeStep = 0;
+
+function renderTrack() {
+  const track = document.getElementById('pipeline-track');
+  track.innerHTML = '';
+  steps.forEach((s, i) => {
+    if (i > 0) {
+      const conn = document.createElement('div');
+      conn.className = 'step-connector';
+      conn.textContent = '→';
+      track.appendChild(conn);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'step-wrap' + (i === activeStep ? ' active' : '');
+    wrap.innerHTML = `
+      <div class="step-node" style="${i === activeStep ? `border-color:${s.color};background:${s.color}22;` : ''}">${s.num}</div>
+      <div class="step-label">${s.label.replace('\n','<br>')}</div>
+      <div class="step-skill">${s.skill}</div>
+    `;
+    wrap.addEventListener('click', () => { activeStep = i; renderTrack(); renderDetail(); });
+    track.appendChild(wrap);
+  });
+}
+
+function renderDetail() {
+  const s = steps[activeStep];
+  const detail = document.getElementById('step-detail');
+  const lessonLink = s.lesson
+    ? `<a class="sd-lesson-link" href="./${s.lesson}">↗ ${s.lessonLabel}</a>`
+    : '';
+  detail.innerHTML = `
+    <div class="sd-header">
+      <div class="sd-num" style="background:${s.color};">${s.num}</div>
+      <div class="sd-title">${s.title}</div>
+      <div class="sd-skill-tag">${s.skill}</div>
+    </div>
+    <div class="sd-body">
+      <div class="sd-panel">
+        <div class="sd-panel-title">${s.left.title}</div>
+        <ul>${s.left.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+        ${lessonLink}
+      </div>
+      <div class="sd-panel">
+        <div class="sd-panel-title">${s.right.title}</div>
+        <ul>${s.right.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+      </div>
+    </div>
+  `;
+}
+
+renderTrack();
+renderDetail();
+</script>
+</body>
+</html>

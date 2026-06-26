@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 9 — Adaptar as Skills ao Seu Time</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Complexity filter ─── */
+    .filter-tree {
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 80px 1fr;
+      gap: 0;
+      align-items: stretch;
+      margin-bottom: 0;
+    }
+    .filter-question {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--code-bg);
+      display: flex;
+      align-items: center;
+    }
+    .filter-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+    .filter-result {
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.83rem;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .filter-connector {
+      display: flex;
+      justify-content: flex-start;
+      padding-left: 2rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      margin: 0.1rem 0;
+    }
+    .fr-none   { background: #f3f4f6; border: 1.5px solid #d1d5db; }
+    .fr-lite   { background: var(--accent-light); border: 1.5px solid #93c5fd; }
+    .fr-medium { background: #ede9fe; border: 1.5px solid #c4b5fd; }
+    .fr-full   { background: #dcfce7; border: 1.5px solid #86efac; }
+    .fr-label  {
+      font-weight: 800;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.2rem;
+    }
+    .fr-none   .fr-label { color: #6b7280; }
+    .fr-lite   .fr-label { color: #2563eb; }
+    .fr-medium .fr-label { color: #7c3aed; }
+    .fr-full   .fr-label { color: #16a34a; }
+
+    /* ─── SKILL.md anatomy ─── */
+    .skillmd-view {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .skillmd-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.9rem;
+      background: #1e1e2e;
+      border-bottom: 1px solid #313244;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.8rem;
+      color: #89dceb;
+    }
+    .skillmd-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .skillmd-code {
+      padding: 1rem 1.25rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.9;
+      background: #282a36;
+      color: #f8f8f2;
+      border-right: 1px solid #44475a;
+    }
+    .skillmd-annot {
+      padding: 1rem 1.25rem;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      background: #fafaf8;
+    }
+    .sm-key    { color: #ff79c6; }
+    .sm-val    { color: #f1fa8c; }
+    .sm-head   { color: #8be9fd; font-weight: 700; }
+    .sm-text   { color: #f8f8f2; }
+    .sm-em     { color: #50fa7b; font-style: italic; }
+
+    .annot-row {
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Helvetica Neue', sans-serif;
+    }
+    .annot-row:last-child { border-bottom: none; margin-bottom: 0; }
+    .annot-row strong { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.2rem; }
+    .annot-row p { font-size: 0.82rem; margin: 0; line-height: 1.5; }
+
+    /* ─── Skill editor ─── */
+    .skill-editor {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .se-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .se-hint { color: #6c7086; font-size: 0.72rem; }
+    .se-body { padding: 1.25rem; }
+    .se-field {
+      margin-bottom: 1.25rem;
+    }
+    .se-label {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .se-required {
+      color: #dc2626;
+      font-size: 0.8rem;
+    }
+    .se-input, .se-textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.82rem;
+      background: #fafaf8;
+      color: var(--text);
+      resize: vertical;
+      box-sizing: border-box;
+      transition: border-color 0.15s;
+    }
+    .se-input:focus, .se-textarea:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+    .se-textarea { min-height: 100px; }
+    .se-char-count {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 0.2rem;
+    }
+    .se-char-count.warn { color: #f59e0b; }
+    .se-char-count.over { color: #dc2626; font-weight: 700; }
+    .se-preview {
+      background: #1e1e2e;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.8;
+      margin-top: 1rem;
+      color: #f8f8f2;
+    }
+    .se-preview-label {
+      font-family: 'Helvetica Neue', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .se-generate-btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 0.55rem 1.25rem;
+      font-family: 'Helvetica Neue', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      margin-top: 0.5rem;
+    }
+    .se-generate-btn:hover { opacity: 0.85; }
+
+    @media (max-width: 580px) {
+      .skillmd-body { grid-template-columns: 1fr; }
+      .skillmd-code { border-right: none; border-bottom: 1px solid #44475a; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 09 · Customização</span>
+    <h1>Adaptar as Skills ao Seu Time</h1>
+    <p class="lesson-subtitle">Quando usar cada etapa da pipeline — e como escrever ou modificar skills para o contexto específico do seu projeto.</p>
+  </header>
+
+  <!-- ─── COMPLEXITY FILTER ─── -->
+  <h2>O Filtro de Complexidade — Quando Usar Cada Etapa</h2>
+
+  <p>A pipeline completa não é para tudo. Aplicar grill + PRD + issues + TDD em um hotfix de 2 linhas é burocracia. O critério é simples: <strong>o processo existe para eliminar retrabalho</strong> — use exatamente o quanto for necessário para isso.</p>
+
+  <div class="filter-tree">
+
+    <div class="filter-row">
+      <div class="filter-question">É um hotfix? (bug urgente, 1–2 linhas, sem decisão de design)</div>
+      <div class="filter-arrow">Sim →</div>
+      <div class="filter-result fr-none">
+        <span class="fr-label">Nenhuma skill</span>
+        Corrija diretamente. Documente o motivo no commit. Regra: se levar menos tempo de escrever do que perguntar ao agente, escreva.
+      </div>
+    </div>
+    <div class="filter-connector">↓ Não</div>
+
+    <div class="filter-row">
+      <div class="filter-question">É um refactor sem mudança de comportamento? (renomear, reorganizar, extrair função)</div>
+      <div class="filter-arrow">Sim →</div>
+      <div class="filter-result fr-lite">
+        <span class="fr-label">Só /tdd</span>
+        Escreva testes que documentem o comportamento atual. O refactor não quebra o que já existe.
+      </div>
+    </div>
+    <div class="filter-connector">↓ Não</div>
+
+    <div class="filter-row">
+      <div class="filter-question">É uma feature pequena (&lt; 4h) com escopo bem definido e sem dependências externas?</div>
+      <div class="filter-arrow">Sim →</div>
+      <div class="filter-result fr-medium">
+        <span class="fr-label">/grill + /tdd</span>
+        Um grill rápido (3–4 perguntas) clarifica edge cases. Sem PRD formal — as decisões ficam nas mensagens do commit.
+      </div>
+    </div>
+    <div class="filter-connector">↓ Não</div>
+
+    <div class="filter-row">
+      <div class="filter-question">É uma feature não-trivial, toca múltiplas camadas, ou há incerteza sobre escopo/integração?</div>
+      <div class="filter-arrow">Sim →</div>
+      <div class="filter-result fr-full">
+        <span class="fr-label">Pipeline completa</span>
+        /grill-with-docs → /to-prd → /to-issues → /tdd. O investimento de 30–60min upfront evita dias de retrabalho.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">O sinal de que você está usando o processo errado</div>
+    <p>Se o grill está levando mais tempo do que a implementação levaria, o processo está errado para esse caso — não o processo em geral. Reduza para o nível adequado.</p>
+  </div>
+
+  <!-- ─── SKILL.MD ANATOMY ─── -->
+  <h2>Anatomia de um <code>SKILL.md</code></h2>
+
+  <p>Cada skill é um único arquivo <code>SKILL.md</code>. Não há API, não há pacote — é Markdown que o agente lê. Editar o <code>SKILL.md</code> é como você customiza o comportamento.</p>
+
+  <div class="skillmd-view">
+    <div class="skillmd-tab">📄 SKILL.md — estrutura anotada</div>
+    <div class="skillmd-body">
+      <div class="skillmd-code">
+        <span class="sm-text">---</span><br>
+        <span class="sm-key">name</span><span class="sm-text">: </span><span class="sm-val">verifica-schema-oracle</span><br>
+        <span class="sm-key">description</span><span class="sm-text">: |</span><br>
+        <span class="sm-text">  Valida que queries novas</span><br>
+        <span class="sm-text">  respeitam as convenções</span><br>
+        <span class="sm-text">  de schema do ERP Oracle.</span><br>
+        <span class="sm-text">  Use quando </span><span class="sm-em">o dev escreve</span><br>
+        <span class="sm-em">  SQL novo ou modifica</span><br>
+        <span class="sm-em">  uma query existente.</span><br>
+        <span class="sm-text">---</span><br>
+        <br>
+        <span class="sm-head">## Workflow</span><br>
+        <br>
+        <span class="sm-text">1. Leia CONTEXT.md para</span><br>
+        <span class="sm-text">   recuperar termos canônicos</span><br>
+        <span class="sm-text">2. Verifique prefixo de tabelas</span><br>
+        <span class="sm-text">   (CONTA_PAGAR_, TIPO_,</span><br>
+        <span class="sm-text">   NOTA_FISCAL_...)</span><br>
+        <span class="sm-text">3. Confirme que aliases usam</span><br>
+        <span class="sm-text">   os termos do CONTEXT.md</span><br>
+        <span class="sm-text">4. Reporte divergências</span><br>
+        <span class="sm-text">   como lista de correções</span>
+      </div>
+      <div class="skillmd-annot">
+        <div class="annot-row">
+          <strong>name</strong>
+          <p>O comando que o dev vai digitar: <code>/verifica-schema-oracle</code>. Sem espaços, kebab-case.</p>
+        </div>
+        <div class="annot-row">
+          <strong>description (max 1024 chars)</strong>
+          <p>Escrito em 3ª pessoa. A primeira frase diz o que faz. A segunda começa com "Use quando..." — é o gatilho que o agente usa para sugerir a skill automaticamente.</p>
+        </div>
+        <div class="annot-row">
+          <strong>## Workflow</strong>
+          <p>Os passos que o agente executa. Numerados = ordenados. O agente segue literalmente — seja preciso. Referências ao <code>CONTEXT.md</code> são sempre válidas aqui.</p>
+        </div>
+        <div class="annot-row">
+          <strong>Arquivos extras</strong>
+          <p>Se o SKILL.md passar de ~100 linhas, extraia partes para arquivos separados na mesma pasta e faça referência via <code>[nome](./arquivo.md)</code>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── WRITE-A-SKILL ─── -->
+  <h2>A Skill que Escreve Skills</h2>
+
+  <p>O repositório tem uma skill dedicada para isso: <code>/write-a-skill</code>. Ela conduz um mini-grill focado em três perguntas:</p>
+
+  <ol style="font-size: 0.9rem; line-height: 2;">
+    <li>Qual comportamento você quer encodar? (o que o agente deve fazer)</li>
+    <li>Quando a skill deve ser ativada? (o gatilho "Use quando...")</li>
+    <li>O que o output deve parecer? (formato, nível de detalhe, ações resultantes)</li>
+  </ol>
+
+  <p>Depois das 3 respostas, ela gera o <code>SKILL.md</code> pronto para instalar.</p>
+
+  <div class="callout">
+    <div class="callout-title">Por que customizar em vez de usar as skills padrão?</div>
+    <p>As skills do Matt Pocock são genéricas por design. Mas o seu ERP Oracle tem convenções específicas de nomenclatura, o seu time tem critérios próprios de HITL/AFK, e o seu projeto tem tipos de divergência que não existem em outros contextos. Skills customizadas encodam esse conhecimento — para que o agente não precise reaprender a cada sessão.</p>
+  </div>
+
+  <!-- ─── INTERACTIVE: mini skill editor ─── -->
+  <h2>Exercício: Escreva uma Mini-Skill</h2>
+
+  <p>Preencha os campos abaixo para gerar um <code>SKILL.md</code> para o projeto <code>auditoria_nfe</code>.</p>
+
+  <div class="skill-editor">
+    <div class="se-header">
+      <span>Editor de SKILL.md</span>
+      <span class="se-hint">Gera o arquivo pronto para instalar</span>
+    </div>
+    <div class="se-body">
+
+      <div class="se-field">
+        <div class="se-label">Nome da skill (kebab-case) <span class="se-required">*</span></div>
+        <input type="text" class="se-input" id="se-name" placeholder="ex: valida-divergencia-nfe" maxlength="60"
+               oninput="updatePreview()">
+      </div>
+
+      <div class="se-field">
+        <div class="se-label">O que ela faz? (1 frase, 3ª pessoa) <span class="se-required">*</span></div>
+        <input type="text" class="se-input" id="se-what" placeholder="ex: Verifica se os campos de uma NFS-e têm Status correto antes de salvar na trilha."
+               maxlength="200" oninput="updatePreview()">
+      </div>
+
+      <div class="se-field">
+        <div class="se-label">Gatilho: "Use quando..." <span class="se-required">*</span></div>
+        <input type="text" class="se-input" id="se-when" placeholder="ex: o dev escreve lógica de comparação entre NFS-e e ERP."
+               maxlength="200" oninput="updatePreview()">
+        <div class="se-char-count" id="se-desc-count">0 / 1024 chars (description total)</div>
+      </div>
+
+      <div class="se-field">
+        <div class="se-label">Passos do workflow (1 por linha)</div>
+        <textarea class="se-textarea" id="se-steps" placeholder="Leia CONTEXT.md para recuperar os Status canônicos (OK, Divergente, Atenção, N/A)
+Para cada campo comparado, verifique a regra de negócio correta
+Aplique Status Divergente apenas se o campo rebaixa o Processo
+Liste campos com Status incorreto como correções numeradas" oninput="updatePreview()"></textarea>
+      </div>
+
+      <div class="se-preview-label">Preview — SKILL.md gerado</div>
+      <div class="se-preview" id="se-preview">
+        <span style="color: #6c7086; font-style: italic;"># Preencha os campos acima para ver o preview</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual é o critério correto para decidir se uma feature precisa da pipeline completa?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A duração estimada é um proxy fraco — uma feature de 2 dias bem definida pode precisar de menos processo do que uma feature de 4h cheia de incerteza.">
+          Qualquer feature com estimativa acima de 2 dias de desenvolvimento
+        </button>
+        <button class="option" data-wrong="Não. Número de arquivos modificados não determina a complexidade de design — uma feature pode tocar 1 arquivo e ter 5 decisões de arquitetura.">
+          Features que modificam mais de 3 arquivos no repositório
+        </button>
+        <button class="option" data-explanation="✓ Correto! O processo existe para eliminar retrabalho. Use exatamente o quanto for necessário: se há incerteza de escopo, dependências externas ou múltiplas camadas envolvidas, a pipeline completa paga dividendos.">
+          Features não-triviais com incerteza de escopo, múltiplas camadas ou dependências externas
+        </button>
+        <button class="option" data-wrong="Não. Features novas sempre merecem atenção, mas um bugfix novo pode ser simples enquanto uma feature 'existente' modificada pode exigir pipeline completa.">
+          Apenas features inteiramente novas — features existentes não precisam de grill
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">2. Qual parte do <code>SKILL.md</code> determina quando o agente <em>sugere automaticamente</em> a skill?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O campo 'name' define o comando (/nome-da-skill), mas não o gatilho automático.">
+          O campo <code>name</code> no frontmatter YAML
+        </button>
+        <button class="option" data-explanation="✓ Correto! A segunda frase da description começa com 'Use quando...' — é esse gatilho que o agente usa para sugerir a skill sem que o dev precise digitar o comando.">
+          A segunda frase da <code>description</code>, que começa com "Use quando..."
+        </button>
+        <button class="option" data-wrong="Não. O ## Workflow define os passos de execução — não quando a skill deve ser ativada.">
+          A seção <code>## Workflow</code> com os passos numerados
+        </button>
+        <button class="option" data-wrong="Não. Não há campo 'trigger' separado — o gatilho fica dentro da description.">
+          Um campo <code>trigger</code> separado no frontmatter YAML
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Um refactor de renomeação de variáveis sem mudança de comportamento — qual nível de processo usar?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! Refactors sem mudança de comportamento pedem apenas /tdd: escreva testes que documentem o comportamento atual antes de renomear, para garantir que nada quebrou.">
+          Só <code>/tdd</code> — escreva testes do comportamento atual antes de renomear
+        </button>
+        <button class="option" data-wrong="Não. Um grill de 3–4 perguntas seria overhead para uma renomeação sem decisão de design.">
+          <code>/grill</code> + <code>/tdd</code> — um grill rápido para clarificar edge cases
+        </button>
+        <button class="option" data-wrong="Não. Pipeline completa para renomeação seria burocracia — o investimento upfront não se paga.">
+          Pipeline completa — qualquer mudança no código pode ter consequências imprevistas
+        </button>
+        <button class="option" data-wrong="Não. Mesmo uma renomeação simples se beneficia de testes documentando o comportamento — evita quebras silenciosas.">
+          Nenhuma skill — corrija diretamente e documente no commit
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Por que criar uma skill customizada em vez de incluir as instruções no prompt a cada sessão?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Skills customizadas não executam mais rápido — a velocidade é a mesma. A vantagem é consistência, não performance.">
+          Porque skills customizadas executam mais rápido do que instruções no prompt
+        </button>
+        <button class="option" data-wrong="Não. O CONTEXT.md é para vocabulário de domínio, não para workflow steps. Skills e CONTEXT.md são complementares, não substitutos.">
+          Porque o agente lê CONTEXT.md automaticamente — não precisa de skill separada
+        </button>
+        <button class="option" data-wrong="Não. Skills customizadas são criadas pela equipe — não requerem permissão do repositório central do Matt Pocock.">
+          Porque skills customizadas precisam ser aprovadas pelo repositório oficial mattpocock/skills
+        </button>
+        <button class="option" data-explanation="✓ Correto! Skills encodam conhecimento específico do projeto (convenções de schema, critérios de HITL, tipos de divergência) de forma persistente — o agente não reaprender a cada sessão, e qualquer dev do time tem o mesmo comportamento ao usar o comando.">
+          Porque a skill persiste o conhecimento específico do projeto — qualquer dev tem o mesmo comportamento, sem reaprender a cada sessão
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/write-a-skill/SKILL.md" target="_blank">write-a-skill/SKILL.md (GitHub)</a>
+      ·
+      <a href="https://www.skills.sh/mattpocock/skills/write-a-skill" target="_blank">skills.sh — write-a-skill</a>
+      ·
+      <a href="https://knightli.com/en/2026/05/15/matt-pocock-skills-ai-engineering-workflow/" target="_blank">Workflow guide (knightli.com)</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0008-adocao-gradual-pelo-time.html">← Lição 8: Adoção Gradual</a>
+      · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet completo →</a>
+    </p>
+    <div class="teacher-nudge">
+      Tem uma convenção específica do seu projeto que o agente precisa conhecer? Descreva aqui — escrevo o SKILL.md junto com você.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Skill editor preview ──────────────────────────────────────────────
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updatePreview() {
+  const name  = document.getElementById('se-name').value.trim();
+  const what  = document.getElementById('se-what').value.trim();
+  const when  = document.getElementById('se-when').value.trim();
+  const steps = document.getElementById('se-steps').value.trim();
+
+  const desc = [what, when ? 'Use quando ' + when : ''].filter(Boolean).join('\n  ');
+  const descLen = desc.length;
+  const countEl = document.getElementById('se-desc-count');
+  countEl.textContent = `${descLen} / 1024 chars (description total)`;
+  countEl.className = 'se-char-count' + (descLen > 900 ? ' warn' : '') + (descLen > 1024 ? ' over' : '');
+
+  const preview = document.getElementById('se-preview');
+
+  if (!name && !what) {
+    preview.innerHTML = '<span style="color:#6c7086;font-style:italic;"># Preencha os campos acima para ver o preview</span>';
+    return;
+  }
+
+  const stepLines = steps ? steps.split('\n').filter(l => l.trim())
+    .map((l, i) => `<span style="color:#f8f8f2;">${i+1}. ${escHtml(l.trim())}</span>`).join('<br>') : '<span style="color:#6c7086;font-style:italic;"># adicione os passos do workflow</span>';
+
+  preview.innerHTML =
+    `<span style="color:#f8f8f2;">---</span><br>` +
+    `<span style="color:#ff79c6;">name</span><span style="color:#f8f8f2;">: </span><span style="color:#f1fa8c;">${escHtml(name || 'minha-skill')}</span><br>` +
+    `<span style="color:#ff79c6;">description</span><span style="color:#f8f8f2;">: |</span><br>` +
+    (what ? `<span style="color:#f8f8f2;">  ${escHtml(what)}</span><br>` : '') +
+    (when ? `<span style="color:#50fa7b;font-style:italic;">  Use quando ${escHtml(when)}</span><br>` : '') +
+    `<span style="color:#f8f8f2;">---</span><br><br>` +
+    `<span style="color:#8be9fd;font-weight:700;">## Workflow</span><br><br>` +
+    stepLines;
+}
+</script>
+</body>
+</html>
