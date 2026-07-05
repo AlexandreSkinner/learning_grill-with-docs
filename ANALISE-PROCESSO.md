@@ -28,6 +28,18 @@
 > lições, labels da Lição 7, notas de skill não instalada, callout do CONTEXT.md) e
 > housekeeping (records 0009–0012, memória, números do capstone). Detalhes na seção 6 do
 > `REGISTRO-ALTERACOES-2026-07-04.md`. Restam apenas M4, M9 e M10 (pendências conscientes).
+>
+> **Adendo 2026-07-04 (4º lote):** aplicada **M4** — modo AFK do `/tdd` (`tdd/SKILL.md`,
+> Lição 5, cheatsheet). Com isso a contradição estrutural do achado 4.2 está fechada:
+> issue da pipeline com seam e acceptance criteria roda sem interromper o humano, com
+> válvula de escape (parar e sugerir `ready-for-human` quando faltar algo material).
+> Restam apenas **M9 e M10**, ambas "conforme o uso revelar dor".
+>
+> **Adendo 2026-07-04 (5º lote — programa encerrado):** aplicadas **M9** (caminho de
+> volta TDD→PRD encodado no `tdd/SKILL.md`, Lição 5 e FAQ do cheatsheet) e **M10**
+> (`/implement` promovido a executor oficial das fatias no cheatsheet e nas Lições 4
+> e 5). **As 13 melhorias estão resolvidas** — status final na seção 9; detalhes na
+> seção 8 do `REGISTRO-ALTERACOES-2026-07-04.md`.
 
 ---
 
@@ -254,7 +266,7 @@ to-issues → implement) e, opcionalmente, uma linha no fim do `to-prd` sugerind
 reviewer aceita "1 é ideal, >1 com justificativa", ou o `to-prd` passa a exigir
 exatamente 1.
 
-**M4 — Definir o modo AFK do `/tdd`.**
+**M4 — Definir o modo AFK do `/tdd`.** ✅ *Aplicada em 2026-07-04 (4º lote).*
 *Onde:* `tdd/SKILL.md`, seção Planning — uma cláusula: "se a issue referencia um PRD com
 seam de teste e critérios de aceitação, trate-os como o plano aprovado; não re-pergunte
 interface nem prioridade de comportamentos".
@@ -300,7 +312,7 @@ Lição 8). *(Listada por dever de ofício — as lições não foram alteradas 
 
 ### Prioridade baixa
 
-**M9 — Documentar o caminho de volta (TDD desmente o PRD).**
+**M9 — Documentar o caminho de volta (TDD desmente o PRD).** ✅ *Aplicada em 2026-07-04 (5º lote).*
 *Onde:* uma regra curta no processo (poderia viver no bloco `## Agent skills` do
 CLAUDE.md gerado pelo setup): "decisão do PRD invalidada durante implementação → comente
 na issue-PRD com o motivo; se a decisão for difícil de reverter/surpreendente/trade-off
@@ -308,7 +320,7 @@ real, crie ADR; se afetar outras fatias ainda abertas, re-grill pontual antes de
 continuar".
 *Por quê:* fecha o achado 4.3 com uma convenção de três linhas em vez de improviso por dev.
 
-**M10 — Promover `implement` e `/review` ao fluxo documentado.**
+**M10 — Promover `implement` e `/review` ao fluxo documentado.** ✅ *Aplicada em 2026-07-04 (5º lote).*
 *Onde:* diagrama do processo e cheatsheet: o passo de execução é `/implement <issue>`
 (que aplica `/tdd` nos seams pré-acordados e termina em `/review` + commit), não `/tdd`
 solto.
@@ -519,13 +531,13 @@ Detalhes das alterações aplicadas: ver `REGISTRO-ALTERACOES-2026-07-04.md` nes
 | M1 | Classificação HITL/AFK no `/to-issues` | ✅ **Resolvida** | `to-issues/SKILL.md` (passos 4 e 5) + Lição 4 + cheatsheet |
 | M2 | PRD-pai sai da fila após o fatiamento | ✅ **Resolvida** | `to-issues/SKILL.md` (passo 5) + Lições 3 e 4 + cheatsheet |
 | M3 | Gate `prd-reviewer` entre `/to-prd` e `/to-issues` | ✅ **Resolvida** (2º lote) | `to-prd/SKILL.md` (passo 4 sugere o gate) + `prd-reviewer.md` (critério de seam alinhado) + Lição 3 + cheatsheet (fluxo com gate) |
-| M4 | Modo AFK do `/tdd` (plano pré-aprovado pelo PRD) | ⏳ Pendente | Quando agentes AFK rodarem de fato (Fase 3 da adoção) |
+| M4 | Modo AFK do `/tdd` (plano pré-aprovado pelo PRD) | ✅ **Resolvida** (4º lote) | `tdd/SKILL.md` (Planning: seam do PRD + acceptance criteria = plano aprovado; falta material → parar e sugerir `ready-for-human`) + Lição 5 (seção "Dois Modos de Planejamento") + cheatsheet |
 | M5 | Ciclo de vida da issue no `implement` | ✅ **Resolvida** (3º lote) | `implement/SKILL.md` (assumir ao iniciar, fechar via PR, marcar acceptance criteria) + Lição 4 |
 | M6 | Grilling termina com artefato (resumo de decisões) | ✅ **Resolvida** (2º lote) | `grilling/SKILL.md` (seção Closing) + Lições 2 e 11 + cheatsheet |
 | M7 | Taxonomia de interrogação na skill `grilling` | ✅ **Resolvida** (2º lote) | `grilling/SKILL.md` (seção Coverage: linguagem fuzzy, edge cases, conflitos) + cheatsheet; Lição 2 já descrevia — agora é verdade |
 | M8 | Corrigir deriva das lições (nomes de comandos, labels da Lição 7, `/write-a-prd`) | ✅ **Resolvida** (3º lote) | `/grill`→`/grill-me` e `/diagnose`→`/diagnosing-bugs` em todas as lições + index; labels reais e `domain.md` na Lição 7; notas "não instalada" para `/write-a-prd` (L3) e `/write-a-skill` (L9); callout sobre CONTEXT.md-só-glossário na Lição 7 |
-| M9 | Caminho de volta TDD→PRD | ⏳ Pendente | Conforme o uso revelar dor |
-| M10 | Promover `implement`/`review` ao fluxo documentado | ⏳ Pendente | Conforme o uso revelar dor |
+| M9 | Caminho de volta TDD→PRD | ✅ **Resolvida** (5º lote) | `tdd/SKILL.md` (regra dos 3 passos: comentar no PRD → ADR se irreversível → re-grill se afeta fatias abertas) + Lição 5 + cheatsheet (FAQ) |
+| M10 | Promover `implement`/`review` ao fluxo documentado | ✅ **Resolvida** (5º lote) | Cheatsheet (fluxo de topo: `/implement` executa, com /tdd + /review dentro; card e FAQ) + Lições 4 e 5 (`/implement <issue>` como executor de fatias) |
 | M11 | Housekeeping (learning-records 9–12, memória do curso, números do capstone) | ✅ **Resolvida** (3º lote) | Records 0009–0012 criados (marcados como retroativos, quizzes pendentes); memória atualizada (12 lições); nota de reconciliação de números na Lição 12 |
 | M12 | Uma issue = um branch = um PR | ✅ **Resolvida** | `implement/SKILL.md` + Lição 4 + cheatsheet |
 | M13 | DDL só entra com prova de execução | ✅ **Resolvida** | `to-issues/SKILL.md` (passo 5) + Lição 4 + cheatsheet |

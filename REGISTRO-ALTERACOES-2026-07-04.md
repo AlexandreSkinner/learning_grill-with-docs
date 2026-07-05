@@ -105,9 +105,9 @@ existia** nas skills — com M1 aplicada, passaram a ser verdadeiras sem altera�
 | **M3** | Gate `prd-reviewer` oficializado entre `/to-prd` e `/to-issues` | ✅ **Feito no 2º lote (seção 5)** |
 | **M6 + M7** | `grilling` termina com resumo de decisões + taxonomia de perguntas | ✅ **Feito no 2º lote (seção 5)** |
 | **M5** | Ciclo de vida da issue no `implement` (assumir ao iniciar, `Closes #N` já coberto por M12) | ✅ **Feito no 3º lote (seção 6)** |
-| **M4** | Modo AFK do `/tdd` (plano pré-aprovado pelo PRD) | Quando agentes AFK rodarem de fato |
+| **M4** | Modo AFK do `/tdd` (plano pré-aprovado pelo PRD) | ✅ **Feito no 4º lote (seção 7)** |
 | **M8 + M11** | Demais derivas das lições (`/grill`→`/grill-me`, labels da Lição 7, `/write-a-prd`, CONTEXT.md da Lição 7) e housekeeping (learning-records 9–12, memória do curso) | ✅ **Feito no 3º lote (seção 6)** |
-| **M9 + M10** | Caminho de volta TDD→PRD; promover `/implement` no fluxo documentado | Conforme o uso revelar dor |
+| **M9 + M10** | Caminho de volta TDD→PRD; promover `/implement` no fluxo documentado | ✅ **Feito no 5º lote (seção 8)** |
 | **Segurança** | Remover a string de conexão Oracle (com senha) do `CLAUDE.md` do `Indices_Financeiros` | ✅ **Feito em 2026-07-04** — removida de `CLAUDE.md` + 3 docs. Senha no histórico git: **risco aceito** (repo privado, banco de dev local em Docker, equipe interna) — troca dispensada |
 
 ---
@@ -224,9 +224,97 @@ parágrafo correspondente no callout de execução.
   (auditoria_nfe, #48–#59) são ilustrativos e independentes do exemplo de notificações
   das Lições 3–4 (#47–#54) — evita a pergunta cética na apresentação ao vivo.
 
-### 6.4 Estado final
+### 6.4 Estado após o 3º lote
 
-Das 13 melhorias: **10 resolvidas** (M1–M3, M5–M8, M11–M13), **3 pendentes por decisão
-consciente** — M4 (modo AFK do `/tdd`; quando agentes AFK rodarem de fato), M9 (caminho
-de volta TDD→PRD) e M10 (promover `/implement` no fluxo documentado; ambas conforme o
-uso revelar dor). Item de segurança encerrado com risco aceito.
+Das 13 melhorias: 10 resolvidas (M1–M3, M5–M8, M11–M13); M4, M9 e M10 pendentes.
+
+---
+
+## 7. Quarto lote (mesma data) — M4: modo AFK do `/tdd`
+
+### 7.1 Skill
+
+**`tdd/SKILL.md`** — novo parágrafo na fase de Planning: **AFK mode**. Quando o trabalho
+vem da pipeline — a issue referencia um PRD cujas Testing Decisions nomeiam o seam de
+teste, e a issue tem acceptance criteria — esses artefatos SÃO o plano aprovado: o seam
+do PRD é onde testar, os acceptance criteria são os comportamentos a testar, na ordem.
+As confirmações interativas do checklist são puladas — essa aprovação já aconteceu no
+PRD e no fatiamento, e re-perguntar anula o propósito de uma issue AFK.
+
+**Válvula de escape:** se algo material estiver faltando, ou o PRD contradisser o que o
+agente encontra no codebase, ele volta ao modo interativo — para e pergunta em vez de
+inventar resposta — e sugere reclassificar a issue para `ready-for-human`.
+
+### 7.2 Material didático alinhado
+
+- **Lição 5** (`0005-tdd-red-green-refactor.html`): nova seção "Dois Modos de
+  Planejamento: Interativo e AFK" com os dois cards (trabalho avulso = confirma com o
+  humano; issue da pipeline = plano pré-aprovado, sem novas perguntas) e o callout
+  "A válvula de escape do modo AFK" — AFK é autonomia com plano aprovado, não licença
+  para improvisar.
+- **Cheatsheet**: card do `/tdd` atualizado com o modo AFK e a válvula de escape.
+- As promessas das Lições 4, 6 e 8 ("o agente implementa, testa e abre PR sem
+  interromper um humano") deixaram de ser aspiracionais — a skill agora as cumpre.
+
+### 7.3 Estado final do programa de melhorias
+
+Das 13 melhorias: **11 resolvidas** (M1–M8, M11–M13); M9 e M10 aplicadas no 5º lote
+(seção 8, abaixo).
+
+---
+
+## 8. Quinto lote (mesma data) — M9 e M10: encerramento do programa
+
+### 8.1 M9 — Caminho de volta quando o TDD desmente o PRD
+
+**`tdd/SKILL.md`** — novo parágrafo "When implementation invalidates a PRD decision":
+descoberta mid-cycle de que uma Implementation Decision não se sustenta **nunca** vira
+divergência silenciosa (a próxima fatia seria construída sobre a decisão obsoleta).
+Regra dos três passos: **(1)** comentar na issue do PRD o que foi encontrado e por que
+a decisão não vale; **(2)** se a decisão substituta for difícil de reverter,
+surpreendente sem contexto e trade-off real → ADR; **(3)** se afetar outras fatias
+ainda abertas → pausar e re-grillar aquele ponto específico antes de continuar.
+
+*Material alinhado:* Lição 5 (callout "Quando o TDD desmente o PRD — o caminho de
+volta") e FAQ do cheatsheet (nova linha "A implementação desmentiu uma decisão do PRD").
+
+### 8.2 M10 — `/implement` promovido a executor oficial
+
+Nenhuma mudança de skill necessária — `implement` já fazia o trabalho (com as adições
+dos lotes 1 e 3: 1 PR por fatia, assumir/fechar issue). O que faltava era o material
+apontar para ele:
+
+- **Cheatsheet — fluxo de topo**: o 4º passo agora é `/implement` — "Executar
+  (/tdd + /review)" — em vez de `/tdd` solto.
+- **Cheatsheet — card do `/tdd` e FAQ**: para fatias da pipeline, invocar via
+  `/implement <issue>` (assume issue → /tdd nos seams → typecheck + suíte → /review →
+  commit); `/tdd` direto fica para trabalho fora da pipeline.
+- **Lição 4**: o callout de execução nomeia o `/implement <issue>` como o comando que
+  cumpre o ciclo de vida da fatia.
+- **Lição 5**: callout "Na prática, o executor é o /implement" — o `/tdd` é a
+  disciplina, o `/implement` é o comando.
+
+Decisão consciente: a marca "grill → PRD → issues → TDD" das Lições 1/6/8 e dos quizzes
+foi mantida — TDD continua sendo o nome da etapa (a disciplina); o `/implement` é
+documentado como o invocador dela. Renomear a etapa quebraria quizzes e o vocabulário
+já estabelecido sem ganho.
+
+### 8.3 Estado final — programa de melhorias encerrado
+
+**13 de 13 melhorias resolvidas** (M1–M13), em 5 lotes na mesma data. Item de segurança
+encerrado com risco aceito. A cadeia completa em vigor:
+
+```
+/grill-with-docs  → resumo de fechamento confirmado (decisões, rejeitadas, constraints)
+/to-prd           → PRD publicado + sugestão do gate
+prd-reviewer      → veredito: pronto para fatiar ou devolver ao grill
+/to-issues        → fatias HITL/AFK confirmadas por você; DDL com prova de execução;
+                    PRD-pai sai da fila
+/implement <#>    → assume a issue → /tdd (plano pré-aprovado, caminho de volta se o
+                    PRD cair) → typecheck + suíte → /review → commit → 1 PR por fatia
+                    → Closes #N
+```
+
+Próximo marco: rodar a **primeira feature real com a cadeia completa** e observar onde
+ela range — a partir daqui, melhorias novas devem nascer de dor observada, não de
+análise especulativa.

@@ -9,8 +9,6 @@ O curso tem **12 lições** (1–5 pipeline, 6 apresentação, 7–9 setup/adoç
 
 **Why:** Objetivo de ensinar o processo ao time — dominar antes de apresentar.
 
-**How to apply:** A pipeline já foi aplicada num caso real (feature "Índices Compostos" do `Indices_Financeiros`, issues #3–#6, PR #7) e o processo foi revisado e melhorado em 2026-07-04: skills `grilling`, `to-prd`, `to-issues`, `implement` e o agente `prd-reviewer` foram customizados (classificação HITL/AFK, PRD-pai fora da fila, prova de execução de DDL, 1 PR por fatia, resumo de fechamento do grill, gate prd-reviewer), com lições e cheatsheet alinhados. Ver `ANALISE-PROCESSO.md` (seção 9 = status) e `REGISTRO-ALTERACOES-2026-07-04.md`. Próximos passos: quizzes das lições 9–12, apresentação ao time (Lição 6 + capstone), e rodar a próxima feature com as skills atualizadas.
-
-Pendências conscientes do processo: M4 (modo AFK do /tdd), M9 (caminho de volta TDD→PRD), M10 (promover /implement no fluxo documentado).
+**How to apply:** A pipeline já foi aplicada num caso real (feature "Índices Compostos" do `Indices_Financeiros`, issues #3–#6, PR #7) e o processo foi revisado e melhorado em 2026-07-04 — **programa de melhorias completo: 13/13 resolvidas em 5 lotes**. Skills `grilling`, `to-prd`, `to-issues`, `tdd`, `implement` e o agente `prd-reviewer` customizados (classificação HITL/AFK, PRD-pai fora da fila, prova de execução de DDL, 1 PR por fatia, resumo de fechamento do grill, gate prd-reviewer, modo AFK do /tdd, caminho de volta TDD→PRD, /implement como executor oficial), com lições e cheatsheet alinhados. Ver `ANALISE-PROCESSO.md` (seção 9 = status) e `REGISTRO-ALTERACOES-2026-07-04.md`. Próximos passos: quizzes das lições 9–12, apresentação ao time (Lição 6 + capstone), e rodar a primeira feature real com a cadeia completa — novas melhorias devem nascer de dor observada, não de análise especulativa.
 
 [[user_learning-profile]]

@@ -399,6 +399,7 @@
     <p>Ao publicar as fatias, o <code>/to-issues</code> <strong>remove o label <code>ready-for-agent</code> do PRD-pai</strong> e comenta nele linkando as fatias criadas. O PRD vira documento de referência — se ele continuasse na fila, um agente AFK poderia pegá-lo inteiro e reimplementar o que as fatias já cobrem.</p>
     <p>Na execução, vale a regra <strong>uma issue, um branch, um PR</strong> (<code>Closes #N</code>). Agrupar várias fatias num único PR anula o valor do fatiamento: ninguém consegue revisar uma fatia isoladamente, e o histórico não mostra o Red→Green de cada uma.</p>
     <p>E o ciclo de vida completo: ao pegar uma issue, <strong>assuma-a primeiro</strong> (assignee + comentário de início) — é o que garante que duas pessoas ou dois agentes não peguem a mesma fatia. A issue fecha pelo <code>Closes #N</code> do PR merged, com os acceptance criteria verificados marcados — nunca fechada na mão sem PR.</p>
+    <p>O comando que faz tudo isso é o <code>/implement &lt;issue&gt;</code>: assume a issue, aplica o <code>/tdd</code> nos seams pré-acordados, roda typecheck e a suíte completa, passa pelo <code>/review</code> e commita no branch da fatia.</p>
   </div>
 
   <!-- ─── QUIZ ─── -->

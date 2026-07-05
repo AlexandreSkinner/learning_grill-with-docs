@@ -271,8 +271,8 @@
     </div>
     <div class="pipe-arrow">→</div>
     <div class="pipe-step">
-      <span class="pipe-cmd">/tdd</span>
-      <span class="pipe-lbl">Executar</span>
+      <span class="pipe-cmd">/implement</span>
+      <span class="pipe-lbl">Executar (/tdd + /review)</span>
     </div>
   </div>
 
@@ -324,9 +324,9 @@
       <div class="skill-head"><code>/tdd</code></div>
       <div class="skill-body">
         <p><strong>Input:</strong> Issue individual (AFK ou HITL aprovado)</p>
-        <p><strong>Mecanismo:</strong> RED→GREEN→REFACTOR, um teste por vez. Lê prior art primeiro.</p>
+        <p><strong>Mecanismo:</strong> RED→GREEN→REFACTOR, um teste por vez. Lê prior art primeiro. Issue da pipeline (PRD com seam + criteria) = plano pré-aprovado, sem novas perguntas; faltou algo → para e sugere <em>ready-for-human</em>.</p>
         <p><strong>Output:</strong> Código implementado + testes passando + PR aberto</p>
-        <p><strong>Use quando:</strong> Executando cada issue do /to-issues</p>
+        <p><strong>Use quando:</strong> Via <code>/implement &lt;issue&gt;</code> para fatias da pipeline (assume issue → /tdd → typecheck+suíte → /review → commit); /tdd direto só fora da pipeline</p>
       </div>
     </div>
 
@@ -536,7 +536,11 @@
     </div>
     <div class="row">
       <div class="q">"Tenho uma issue AFK, o agente pode ir?"</div>
-      <div class="a">→ <code>/tdd</code> — lê prior art, RED→GREEN→REFACTOR, abre PR</div>
+      <div class="a">→ <code>/implement &lt;issue&gt;</code> — assume a issue, /tdd nos seams do PRD (sem novas perguntas), /review, commit; 1 issue = 1 PR</div>
+    </div>
+    <div class="row">
+      <div class="q">"A implementação desmentiu uma decisão do PRD"</div>
+      <div class="a">→ nunca divergir em silêncio: comenta na issue do PRD · ADR se irreversível+trade-off · re-grill do ponto se afeta fatias abertas</div>
     </div>
     <div class="row">
       <div class="q">"Muitas issues saíram HITL, o que faço?"</div>

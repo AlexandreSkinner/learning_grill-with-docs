@@ -255,6 +255,37 @@
 
   <p>O agente também lê o <code>CONTEXT.md</code> para garantir que os nomes dos testes e o vocabulário das interfaces usem a linguagem do domínio — exatamente o glossário que o <code>/grill-with-docs</code> ajudou a construir.</p>
 
+  <!-- ─── PLANNING MODES ─── -->
+  <h2>Dois Modos de Planejamento: Interativo e AFK</h2>
+
+  <p>Antes do primeiro RED, o <code>/tdd</code> planeja: qual interface, quais comportamentos testar, em que ordem. <em>Quem</em> aprova esse plano depende de onde o trabalho veio:</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0;">
+    <div style="border: 1.5px solid #d97706; border-radius: 8px; padding: 1rem; background: #fefce8;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #92400e; display: block; margin-bottom: 0.5rem;">Modo interativo</strong>
+      <p style="font-size: 0.86rem; margin: 0;">Trabalho avulso, sem PRD. O agente confirma com você a interface pública, os comportamentos prioritários e o plano — antes de qualquer código.</p>
+    </div>
+    <div style="border: 1.5px solid var(--success); border-radius: 8px; padding: 1rem; background: #f0fdf4;">
+      <strong style="font-family: 'Helvetica Neue', sans-serif; color: #166534; display: block; margin-bottom: 0.5rem;">Modo AFK — plano pré-aprovado</strong>
+      <p style="font-size: 0.86rem; margin: 0;">Issue vinda da pipeline (referencia um PRD com seam de teste + acceptance criteria). O seam do PRD é onde testar; os acceptance criteria são os comportamentos, na ordem. <strong>Sem novas perguntas</strong> — a aprovação já aconteceu no PRD e no fatiamento.</p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">A válvula de escape do modo AFK</div>
+    <p>Se durante a execução algo material estiver faltando ou o PRD contradisser o que o agente encontra no codebase, ele <strong>para e pergunta</strong> em vez de inventar uma resposta — e sugere reclassificar a issue para <code>ready-for-human</code>. AFK é autonomia com plano aprovado, não licença para improvisar.</p>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">Quando o TDD desmente o PRD — o caminho de volta</div>
+    <p>Se no meio do Red→Green o agente descobre que uma <em>Implementation Decision</em> do PRD está errada (a interface não serve, a abordagem não funciona, faltou uma constraint), ele <strong>nunca diverge silenciosamente</strong> — a próxima fatia seria construída sobre a decisão obsoleta. A regra tem três passos: <strong>(1)</strong> comentar na issue do PRD o que foi encontrado e por que a decisão não se sustenta; <strong>(2)</strong> se a decisão substituta for difícil de reverter, surpreendente sem contexto e um trade-off real, registrar um ADR; <strong>(3)</strong> se a mudança afetar outras fatias ainda abertas, pausar e re-grillar aquele ponto específico antes de continuar.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Na prática, o executor é o <code>/implement</code></div>
+    <p>O <code>/tdd</code> é a disciplina; o <code>/implement &lt;issue&gt;</code> é o comando que executa uma issue de ponta a ponta: assume a issue no tracker, aplica o <code>/tdd</code> nos seams pré-acordados, roda typecheck e a suíte completa, passa pelo <code>/review</code> e commita — uma issue, um branch, um PR (<code>Closes #N</code>). Use o <code>/tdd</code> direto quando estiver trabalhando fora da pipeline; para issues fatiadas, invoque o <code>/implement</code>.</p>
+  </div>
+
   <!-- ─── SIMULATOR ─── -->
   <h2>Simulador: Um Ciclo Completo de TDD</h2>
 
