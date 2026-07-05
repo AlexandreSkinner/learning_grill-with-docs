@@ -242,6 +242,8 @@
   <h2>Artefatos Produzidos</h2>
   <p>Tudo que existe ao final da pipeline que não existia no ticket original:</p>
 
+  <p style="font-size: 0.82rem; color: #6b7280;"><em>Nota:</em> os números desta capstone (issues #48–#59, 6 user stories, 12 fatias) são do projeto <strong>auditoria_nfe</strong> e ilustrativos — não confunda com o exemplo de <em>notificações</em> das Lições 3 e 4, que usa numeração própria (#47–#54). São dois cenários independentes.</p>
+
   <div class="artifact-wall">
     <div class="artifact-card">
       <span class="artifact-icon">📄</span>
@@ -347,12 +349,12 @@
 
     <!-- Q3 -->
     <div class="question" data-correct="0">
-      <p class="question-text">3. O bug "Status Divergente aparecendo quando todos os campos mostram OK" passa pelo <code>/diagnose</code>. Qual é o primeiro passo — antes de ler o código?</p>
+      <p class="question-text">3. O bug "Status Divergente aparecendo quando todos os campos mostram OK" passa pelo <code>/diagnosing-bugs</code>. Qual é o primeiro passo — antes de ler o código?</p>
       <div class="options">
-        <button class="option" data-explanation="✓ Correto! Fase 1 do /diagnose: construir o loop de feedback (red-capable + determinístico + rápido) antes de qualquer leitura de código ou hipótese. Sem o loop, qualquer fix é uma aposta.">
+        <button class="option" data-explanation="✓ Correto! Fase 1 do /diagnosing-bugs: construir o loop de feedback (red-capable + determinístico + rápido) antes de qualquer leitura de código ou hipótese. Sem o loop, qualquer fix é uma aposta.">
           Construir um script isolado que reproduz o bug deterministicamente com dados fixos — o loop de feedback
         </button>
-        <button class="option" data-wrong="Não. Levantar hipóteses antes do loop é o erro que o /diagnose previne. Sem sinal pass/fail, as hipóteses não são falsificáveis.">
+        <button class="option" data-wrong="Não. Levantar hipóteses antes do loop é o erro que o /diagnosing-bugs previne. Sem sinal pass/fail, as hipóteses não são falsificáveis.">
           Levantar 3–5 hipóteses sobre a causa, ranqueadas por probabilidade, antes de testar
         </button>
         <button class="option" data-wrong="Não. O CONTEXT.md define os Status canônicos, mas não substitui o loop de feedback — você precisa reproduzir o bug antes de diagnosticá-lo.">
@@ -516,7 +518,7 @@ const steps = [
       title: 'Artefatos produzidos',
       items: [
         'GitHub Issues #48–#59 publicadas',
-        'Labels: needs-human (HITL) e ready-for-agent (AFK)',
+        'Labels: ready-for-human (HITL) e ready-for-agent (AFK)',
         'Campo blocked-by preenchido nas dependências',
         'Cada issue referencia a seção do PRD correspondente',
       ]

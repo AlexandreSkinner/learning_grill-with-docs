@@ -251,13 +251,18 @@
   <!-- ─── PIPELINE OVERVIEW ─── -->
   <div class="pipeline-row">
     <div class="pipe-step">
-      <span class="pipe-cmd">/grill</span>
+      <span class="pipe-cmd">/grill-me</span>
       <span class="pipe-lbl">Interrogar</span>
     </div>
     <div class="pipe-arrow">→</div>
     <div class="pipe-step">
       <span class="pipe-cmd">/to-prd</span>
       <span class="pipe-lbl">Especificar</span>
+    </div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">
+      <span class="pipe-cmd">prd-reviewer</span>
+      <span class="pipe-lbl">Gate</span>
     </div>
     <div class="pipe-arrow">→</div>
     <div class="pipe-step">
@@ -279,8 +284,8 @@
       <div class="skill-head"><code>/grill-me</code></div>
       <div class="skill-body">
         <p><strong>Input:</strong> Ideia ou plano em linguagem natural</p>
-        <p><strong>Mecanismo:</strong> Árvore de decisão, uma pergunta por vez. Cada resposta desbloqueia novos galhos.</p>
-        <p><strong>Output:</strong> Todas as ambiguidades resolvidas</p>
+        <p><strong>Mecanismo:</strong> Árvore de decisão, uma pergunta por vez. Ataca: linguagem fuzzy, edge cases/falhas, conflitos com o que existe.</p>
+        <p><strong>Output:</strong> Ambiguidades resolvidas + resumo final confirmado (decisões, alternativas rejeitadas, constraints)</p>
         <p><strong>Use quando:</strong> Feature isolada, exploração rápida</p>
       </div>
     </div>
@@ -300,7 +305,7 @@
       <div class="skill-body">
         <p><strong>Input:</strong> Conversa atual (após grill)</p>
         <p><strong>Mecanismo:</strong> Sintetiza sem novas perguntas. Lê codebase para validar.</p>
-        <p><strong>Output:</strong> Issue no GitHub com PRD completo + label <em>ready-for-agent</em></p>
+        <p><strong>Output:</strong> Issue no GitHub com PRD completo + label <em>ready-for-agent</em>. Sugere rodar o gate <em>prd-reviewer</em> antes do /to-issues</p>
         <p><strong>Use quando:</strong> Depois de /grill-with-docs</p>
       </div>
     </div>
@@ -309,8 +314,8 @@
       <div class="skill-head"><code>/to-issues</code></div>
       <div class="skill-body">
         <p><strong>Input:</strong> PRD (issue no GitHub)</p>
-        <p><strong>Mecanismo:</strong> Fatias verticais, classificação HITL/AFK, grafo de dependências</p>
-        <p><strong>Output:</strong> Issues publicadas em ordem de execução (bloqueantes primeiro)</p>
+        <p><strong>Mecanismo:</strong> Fatias verticais, classificação HITL/AFK confirmada por você (labels <em>ready-for-human</em> / <em>ready-for-agent</em>), grafo de dependências. Fatia com DDL exige script executado em banco descartável.</p>
+        <p><strong>Output:</strong> Issues em ordem de execução (bloqueantes primeiro); PRD-pai perde o <em>ready-for-agent</em> e vira referência. Execução: 1 issue = 1 branch = 1 PR (<em>Closes #N</em>)</p>
         <p><strong>Use quando:</strong> PRD validado e completo</p>
       </div>
     </div>
@@ -498,7 +503,7 @@
     </div>
     <div class="mistake-item">
       <strong>HITL excessivo</strong>
-      <span>Sinal de grilling incompleto. Volte ao /grill — não aceite as issues como estão.</span>
+      <span>Sinal de grilling incompleto. Volte ao /grill-me — não aceite as issues como estão.</span>
     </div>
     <div class="mistake-item">
       <strong>Pular o RED</strong>
@@ -523,11 +528,11 @@
     </div>
     <div class="row">
       <div class="q">"O grilling terminou, e agora?"</div>
-      <div class="a">→ <code>/to-prd</code> — sintetiza a conversa sem novas perguntas</div>
+      <div class="a">→ confirme o resumo de fechamento (decisões, alternativas rejeitadas, constraints) e rode <code>/to-prd</code></div>
     </div>
     <div class="row">
       <div class="q">"O PRD está pronto, como distribuo?"</div>
-      <div class="a">→ <code>/to-issues</code> — verticais, classificadas, ordenadas por dependência</div>
+      <div class="a">→ gate <code>prd-reviewer</code> valida o PRD; aprovado, <code>/to-issues</code> — verticais, classificadas, ordenadas por dependência</div>
     </div>
     <div class="row">
       <div class="q">"Tenho uma issue AFK, o agente pode ir?"</div>
@@ -535,7 +540,7 @@
     </div>
     <div class="row">
       <div class="q">"Muitas issues saíram HITL, o que faço?"</div>
-      <div class="a">→ Volte ao <code>/grill</code> — há ambiguidades não resolvidas</div>
+      <div class="a">→ Volte ao <code>/grill-me</code> — há ambiguidades não resolvidas</div>
     </div>
     <div class="row">
       <div class="q">"O teste passa antes de eu escrever código?"</div>

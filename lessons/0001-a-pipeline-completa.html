@@ -40,7 +40,7 @@
 
   <div class="pipeline">
     <div class="pipeline-step">
-      <div class="pipeline-box">/grill</div>
+      <div class="pipeline-box">/grill-me</div>
       <div class="pipeline-label">Interrogação de requisitos</div>
     </div>
     <div class="pipeline-arrow">→</div>
@@ -61,13 +61,13 @@
   </div>
 
   <!-- ─── STEP 1 ─── -->
-  <h2>Etapa 1 — /grill (ou /grill-with-docs)</h2>
+  <h2>Etapa 1 — /grill-me (ou /grill-with-docs)</h2>
 
   <p>Antes de qualquer código, o agente vira um entrevistador implacável. Ele faz perguntas até que <em>toda</em> bifurcação da decisão esteja resolvida: edge cases, restrições de negócio, integrações externas, o que acontece quando X falha.</p>
 
   <div class="callout">
     <div class="callout-title">A inversão chave</div>
-    <p>Normalmente, você diz ao AI o que fazer. Com <code>/grill</code>, o AI interroga <em>você</em>. Isso expõe suposições que você nem sabia que estava fazendo.</p>
+    <p>Normalmente, você diz ao AI o que fazer. Com <code>/grill-me</code>, o AI interroga <em>você</em>. Isso expõe suposições que você nem sabia que estava fazendo.</p>
   </div>
 
   <p>A variante <code>/grill-with-docs</code> também atualiza o modelo de domínio do projeto (<code>CONTEXT.md</code>) e registra decisões arquiteturais (ADRs) enquanto grilha.</p>
@@ -148,19 +148,19 @@
       <div class="options">
         <button class="option"
           data-wrong="Não. PRD vem depois do grilling, não antes.">
-          /to-prd → /grill → /to-issues → /tdd
+          /to-prd → /grill-me → /to-issues → /tdd
         </button>
         <button class="option"
           data-wrong="Não. Issues são geradas a partir do PRD, não diretamente do grilling.">
-          /grill → /to-issues → /to-prd → /tdd
+          /grill-me → /to-issues → /to-prd → /tdd
         </button>
         <button class="option"
           data-explanation="✓ Correto! Grill primeiro para resolver ambiguidades, depois PRD, depois issues, depois execução com TDD.">
-          /grill → /to-prd → /to-issues → /tdd
+          /grill-me → /to-prd → /to-issues → /tdd
         </button>
         <button class="option"
           data-wrong="Não. TDD é a última etapa, após o trabalho estar bem especificado em issues.">
-          /tdd → /grill → /to-prd → /to-issues
+          /tdd → /grill-me → /to-prd → /to-issues
         </button>
       </div>
       <div class="feedback"></div>
@@ -168,7 +168,7 @@
 
     <!-- Q2 -->
     <div class="question" data-correct="1">
-      <p class="question-text">2. O que o <code>/grill</code> faz de diferente de um prompt normal?</p>
+      <p class="question-text">2. O que o <code>/grill-me</code> faz de diferente de um prompt normal?</p>
       <div class="options">
         <button class="option"
           data-wrong="Não. O grilling acontece antes de qualquer código ser escrito.">
@@ -179,11 +179,11 @@
           Inverte o papel: o AI interroga você até resolver toda ambiguidade
         </button>
         <button class="option"
-          data-wrong="Não. Issues são geradas pelo /to-issues, não pelo /grill.">
+          data-wrong="Não. Issues são geradas pelo /to-issues, não pelo /grill-me.">
           Divide automaticamente o trabalho em issues para o time
         </button>
         <button class="option"
-          data-wrong="Não. O /grill não escreve testes — isso é função do /tdd.">
+          data-wrong="Não. O /grill-me não escreve testes — isso é função do /tdd.">
           Escreve testes automaticamente antes do código
         </button>
       </div>
@@ -250,7 +250,7 @@
     </p>
     <p style="margin-top: 0.75rem;">
       <strong>Próximas lições:</strong>
-      Lição 02 — Como funciona o <code>/grill</code> por dentro ·
+      Lição 02 — Como funciona o <code>/grill-me</code> por dentro ·
       Lição 03 — Anatomia de um PRD bem escrito
     </p>
     <div class="teacher-nudge">

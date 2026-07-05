@@ -286,7 +286,7 @@
           <li>Mostre o <code>CONTEXT.md</code> que cresceu — o glossário do domínio que o processo construiu</li>
           <li>Não mandate. <strong>Convide</strong>: quem quer tentar na próxima feature?</li>
         </ul>
-        <span class="phase-metric" style="background:#dbeafe; color:#1d4ed8;">Métrica: pelo menos 1 dev além de você usou o /grill em uma feature?</span>
+        <span class="phase-metric" style="background:#dbeafe; color:#1d4ed8;">Métrica: pelo menos 1 dev além de você usou o /grill-me em uma feature?</span>
       </div>
     </div>
 
@@ -298,7 +298,7 @@
       </div>
       <div class="phase-content">
         <div class="phase-header">
-          <span class="phase-name">/grill + /to-prd viram padrão</span>
+          <span class="phase-name">/grill-me + /to-prd viram padrão</span>
           <span class="phase-when">Mês 1–2</span>
         </div>
         <p>Para features não-triviais (mais de 1 dia de trabalho), o grill e o PRD são o ponto de partida padrão — não exceção.</p>
@@ -345,7 +345,7 @@
     </div>
     <div class="ap-body">
       <p>Exigir grill + PRD + issues + TDD de uma vez cria resistência imediata. O time sente que trocou uma burocracia por outra. Cada nova camada parece overhead antes que a anterior tenha provado valor.</p>
-      <p class="ap-fix">✓ Comece só com o /grill. Quando o time sentir o valor, as outras etapas se justificam sozinhas.</p>
+      <p class="ap-fix">✓ Comece só com o /grill-me. Quando o time sentir o valor, as outras etapas se justificam sozinhas.</p>
     </div>
   </div>
 
@@ -357,7 +357,7 @@
     </div>
     <div class="ap-body">
       <p>Código legado frequentemente se beneficia mais do grill do que código novo — exatamente porque tem mais contexto implícito, mais decisões não documentadas e mais risco de regressão.</p>
-      <p class="ap-fix">✓ Use o /grill especialmente quando tocar em código que "ninguém sabe bem como funciona". É onde mais ambiguidade existe.</p>
+      <p class="ap-fix">✓ Use o /grill-me especialmente quando tocar em código que "ninguém sabe bem como funciona". É onde mais ambiguidade existe.</p>
     </div>
   </div>
 
@@ -457,7 +457,7 @@
           Todos os devs usam as skills em 100% das features sem exceção
         </button>
         <button class="option" data-wrong="Não. Conhecer o comando não é o mesmo que internalizar o processo.">
-          O time conhece o comando /grill e consegue executá-lo quando solicitado
+          O time conhece o comando /grill-me e consegue executá-lo quando solicitado
         </button>
         <button class="option" data-explanation="✓ Correto! A Fase 3 é atingida quando o processo virou hábito de time — ninguém precisa ser lembrado porque o fluxo grill→PRD→issues→TDD é o jeito natural de começar uma feature.">
           O processo virou hábito — o time inicia features com o grill naturalmente, sem ser solicitado
@@ -529,28 +529,28 @@ const scenarios = [
     explanation: 'Anti-padrão clássico: mandar adotar o processo inteiro sem construir o "porquê" primeiro. O time vai resistir porque não viu o valor.'
   },
   {
-    text: 'Após usar o /grill em uma feature, você leva o PRD para a retro e pergunta: "Qual dessas 5 decisões vocês teriam colocado no ticket original?" Dois devs ficam curiosos e querem tentar.',
+    text: 'Após usar o /grill-me em uma feature, você leva o PRD para a retro e pergunta: "Qual dessas 5 decisões vocês teriam colocado no ticket original?" Dois devs ficam curiosos e querem tentar.',
     options: ['Fase 0 — provando para você mesmo', 'Fase 1 — o time vê funcionar ✓', 'Anti-padrão: ignorar código legado', 'Fase 3 — pipeline completa'],
     correct: 1,
     explanation: 'Fase 1 executada corretamente: você mostrou o artefato real, fez a pergunta certa e criou demanda voluntária — sem mandar.'
   },
   {
     text: 'O agente executou uma issue AFK, todos os testes passaram no CI, e o dev faz merge sem ler o código produzido.',
-    options: ['Fase 2 — /grill + /to-prd como padrão', 'Fase 3 — pipeline completa', 'Anti-padrão: AFK como dispensa de review', 'Fase 1 — o time vê funcionar'],
+    options: ['Fase 2 — /grill-me + /to-prd como padrão', 'Fase 3 — pipeline completa', 'Anti-padrão: AFK como dispensa de review', 'Fase 1 — o time vê funcionar'],
     correct: 2,
     explanation: 'Anti-padrão: AFK = autonomia de execução, não dispensa de code review. O CI valida comportamento — o review valida legibilidade, segurança e aderência ao padrão do time.'
   },
   {
     text: 'O CONTEXT.md tem 15 termos e o time o cita em code reviews: "esse campo deveria usar o termo \'Prestador\', não \'fornecedor\'". PRDs são gerados para a maioria das features. /tdd ainda não foi adotado.',
-    options: ['Fase 0 — provando para você mesmo', 'Fase 2 — /grill + PRD como padrão ✓', 'Anti-padrão: CONTEXT.md parou de crescer', 'Fase 3 — pipeline completa'],
+    options: ['Fase 0 — provando para você mesmo', 'Fase 2 — /grill-me + PRD como padrão ✓', 'Anti-padrão: CONTEXT.md parou de crescer', 'Fase 3 — pipeline completa'],
     correct: 1,
     explanation: 'Fase 2 bem-sucedida: o CONTEXT.md está vivo, os PRDs são padrão, e o /tdd ainda pode esperar. O progresso é sequencial — não precisa ter tudo ao mesmo tempo.'
   },
   {
-    text: 'O time precisou modificar uma funcionalidade crítica que "ninguém lembra bem como funciona". O dev foi direto ao código sem rodar o /grill porque "não é uma feature nova".',
+    text: 'O time precisou modificar uma funcionalidade crítica que "ninguém lembra bem como funciona". O dev foi direto ao código sem rodar o /grill-me porque "não é uma feature nova".',
     options: ['Fase 1 — correto para código existente', 'Fase 2 — /tdd é suficiente aqui', 'Anti-padrão: ignorar código legado', 'Fase 0 — precisa provar o valor primeiro'],
     correct: 2,
-    explanation: 'Anti-padrão: código legado opaco é exatamente onde o /grill tem mais valor. A frase "ninguém lembra bem como funciona" é o gatilho para rodar o grill, não para ignorá-lo.'
+    explanation: 'Anti-padrão: código legado opaco é exatamente onde o /grill-me tem mais valor. A frase "ninguém lembra bem como funciona" é o gatilho para rodar o grill, não para ignorá-lo.'
   }
 ];
 

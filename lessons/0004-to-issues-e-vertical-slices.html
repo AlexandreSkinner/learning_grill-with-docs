@@ -202,7 +202,7 @@
 
   <p>O skill lê o PRD (publicado como issue no GitHub) e o quebra em <strong>múltiplas issues independentes</strong> — cada uma representando uma fatia vertical do trabalho.</p>
 
-  <p>Output: issues publicadas no issue tracker em <strong>ordem de dependência</strong> (bloqueantes primeiro), cada uma classificada como <code>HITL</code> ou <code>AFK</code>.</p>
+  <p>Output: issues publicadas no issue tracker em <strong>ordem de dependência</strong> (bloqueantes primeiro), cada uma classificada como <code>HITL</code> ou <code>AFK</code> — materializada nos triage labels <code>ready-for-human</code> e <code>ready-for-agent</code> configurados no setup.</p>
 
   <div class="callout">
     <div class="callout-title">A premissa central</div>
@@ -307,9 +307,16 @@
     </div>
   </div>
 
+  <p><strong>Como isso acontece na prática:</strong> no passo de revisão do breakdown, o agente propõe para cada fatia um triage label — <code>ready-for-agent</code> (AFK) ou <code>ready-for-human</code> (HITL) — com uma justificativa de uma linha, e <em>você confirma ou corrige</em> antes da publicação. A classificação não é automática nem invisível: ela faz parte do quiz de aprovação das fatias.</p>
+
   <div class="callout warning">
     <div class="callout-title">O agente prefere AFK</div>
-    <p>Quando há dúvida, o agente classifica como HITL — mas o objetivo é maximizar AFK. Se muitas issues saem como HITL, é sinal de que o grilling não resolveu o suficiente. Volte ao <code>/grill</code>.</p>
+    <p>Quando há dúvida, o agente classifica como HITL — mas o objetivo é maximizar AFK. Se muitas issues saem como HITL, é sinal de que o grilling não resolveu o suficiente. Volte ao <code>/grill-me</code>.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Regra especial: fatias com DDL (mudança de schema)</div>
+    <p>Toda fatia que versiona scripts de mudança de schema recebe um acceptance criterion obrigatório: <em>o script foi executado com sucesso contra um banco descartável (ex.: container) — não apenas escrito</em>. Um DDL commitado que nunca rodou é código não testado: a coluna pode se chamar <code>NRO_PESO</code> e a constraint referenciar <code>NR_PESO</code>, e ninguém descobre até produção.</p>
   </div>
 
   <!-- ─── CLASSIFIER GAME ─── -->
@@ -387,6 +394,13 @@
 
   <p>Com esse grafo, qualquer membro do time (ou agente) pode pegar a próxima issue disponível sem precisar perguntar o que fazer. Issues sem bloqueantes pendentes estão sempre prontas para execução.</p>
 
+  <div class="callout">
+    <div class="callout-title">Depois do fatiamento: o PRD sai da fila, as fatias entram — uma por PR</div>
+    <p>Ao publicar as fatias, o <code>/to-issues</code> <strong>remove o label <code>ready-for-agent</code> do PRD-pai</strong> e comenta nele linkando as fatias criadas. O PRD vira documento de referência — se ele continuasse na fila, um agente AFK poderia pegá-lo inteiro e reimplementar o que as fatias já cobrem.</p>
+    <p>Na execução, vale a regra <strong>uma issue, um branch, um PR</strong> (<code>Closes #N</code>). Agrupar várias fatias num único PR anula o valor do fatiamento: ninguém consegue revisar uma fatia isoladamente, e o histórico não mostra o Red→Green de cada uma.</p>
+    <p>E o ciclo de vida completo: ao pegar uma issue, <strong>assuma-a primeiro</strong> (assignee + comentário de início) — é o que garante que duas pessoas ou dois agentes não peguem a mesma fatia. A issue fecha pelo <code>Closes #N</code> do PR merged, com os acceptance criteria verificados marcados — nunca fechada na mão sem PR.</p>
+  </div>
+
   <!-- ─── QUIZ ─── -->
   <section class="quiz">
     <div class="quiz-title">Pratique: Recuperação Ativa</div>
@@ -416,7 +430,7 @@
     <div class="question" data-correct="0">
       <p class="question-text">2. Se muitas issues saem classificadas como HITL, o que isso indica?</p>
       <div class="options">
-        <button class="option" data-explanation="✓ Correto! HITL excessivo é sinal de que o grilling não resolveu ambiguidades suficientes. A solução é voltar ao /grill, não aceitar as issues como estão.">
+        <button class="option" data-explanation="✓ Correto! HITL excessivo é sinal de que o grilling não resolveu ambiguidades suficientes. A solução é voltar ao /grill-me, não aceitar as issues como estão.">
           O grilling não foi completo — há ambiguidades que precisam ser resolvidas antes de executar
         </button>
         <button class="option" data-wrong="Não. HITL não é uma medida de importância ou risco — é de autonomia do agente.">
@@ -532,7 +546,7 @@ const cards = [
     title: "Definir retry policy para notificações críticas",
     desc: "O PRD menciona retentativas em caso de falha de entrega, mas não definiu quantas tentativas, o intervalo de backoff, ou o que acontece no dead letter queue.",
     answer: "HITL",
-    explanation: "✓ HITL correto. Ambiguidade não resolvida no PRD. Esta issue deveria ter sido capturada pelo /grill — antes de executar, o humano precisa decidir a policy."
+    explanation: "✓ HITL correto. Ambiguidade não resolvida no PRD. Esta issue deveria ter sido capturada pelo /grill-me — antes de executar, o humano precisa decidir a policy."
   }
 ];
 

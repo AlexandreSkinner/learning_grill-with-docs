@@ -232,7 +232,7 @@
   <!-- ─── SETUP VS PIPELINE ─── -->
   <div class="callout">
     <div class="callout-title">Setup não é parte do pipeline — é o pré-requisito</div>
-    <p>O pipeline (<code>/grill</code> → <code>/to-prd</code> → <code>/to-issues</code> → <code>/tdd</code>) roda <strong>uma vez por feature</strong>. O setup roda <strong>uma vez por repositório</strong>. São camadas diferentes:</p>
+    <p>O pipeline (<code>/grill-me</code> → <code>/to-prd</code> → <code>/to-issues</code> → <code>/tdd</code>) roda <strong>uma vez por feature</strong>. O setup roda <strong>uma vez por repositório</strong>. São camadas diferentes:</p>
     <table style="width:100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 0.75rem;">
       <thead>
         <tr>
@@ -298,7 +298,7 @@
       <span class="t-output">  [3] Arquivos Markdown locais</span><br>
       <span class="t-a">&gt; 1</span><br><br>
       <span class="t-q">2/3 — Quais labels você usa para triagem?</span><br>
-      <span class="t-output">  (padrão: ready-for-agent, needs-human, in-progress, done, blocked)</span><br>
+      <span class="t-output">  (padrão: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix)</span><br>
       <span class="t-a">&gt; usar padrão</span><br><br>
       <span class="t-q">3/3 — Onde fica seu CONTEXT.md?</span><br>
       <span class="t-output">  [1] Raiz do repositório (layout single-context)</span><br>
@@ -307,7 +307,7 @@
       <span class="t-done">✓ CLAUDE.md atualizado</span><br>
       <span class="t-file">✓ docs/agents/issue-tracker.md criado</span><br>
       <span class="t-file">✓ docs/agents/triage-labels.md criado</span><br>
-      <span class="t-file">✓ docs/agents/domain-docs.md criado</span>
+      <span class="t-file">✓ docs/agents/domain.md criado</span>
     </div>
   </div>
 
@@ -325,8 +325,8 @@
     <div class="df-card">
       <div class="df-head green">Triage Labels</div>
       <div class="df-body">
-        <p>As strings que classificam issues. O <code>/to-issues</code> usa esses labels ao publicar HITL e AFK.</p>
-        <div class="df-example">ready-for-agent<br>needs-human<br>in-progress<br>done · blocked</div>
+        <p>As strings que classificam issues. O <code>/to-issues</code> usa <code>ready-for-agent</code> (AFK) e <code>ready-for-human</code> (HITL) ao publicar; o <code>/triage</code> usa os cinco.</p>
+        <div class="df-example">needs-triage<br>needs-info<br>ready-for-agent<br>ready-for-human · wontfix</div>
       </div>
     </div>
     <div class="df-card">
@@ -387,6 +387,11 @@
       <span class="fc-val">OK</span> <span class="fc-text">— nenhum campo Divergente</span><br>
       <span class="fc-val">Divergente</span> <span class="fc-text">— pelo menos um campo Divergente</span>
     </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">Atenção: o exemplo acima quebra uma regra de propósito didático</div>
+    <p>A skill <code>domain-modeling</code> é explícita: o CONTEXT.md deve ser <strong>só glossário</strong>, sem nenhum detalhe de implementação. O exemplo acima mapeia termos a colunas de banco (<code>CONTA_PAGAR.NO_PESSOA_FAVORECIDO</code>, <code>ST_IMPOSTO='P'</code>) para mostrar de onde os conceitos vêm — mas num CONTEXT.md real esses mapeamentos técnicos vão para um documento separado (ex.: <code>docs/agents/schema-map.md</code>), e o glossário guarda apenas a definição de negócio de cada termo. No projeto real <code>Indices_Financeiros</code>, o CONTEXT.md segue a regra corretamente.</p>
   </div>
 
   <!-- ─── CONTEXT vs ADR ─── -->

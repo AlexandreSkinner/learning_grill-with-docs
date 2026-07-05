@@ -194,11 +194,12 @@
   <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0;">
     <div style="border: 1.5px solid var(--border); border-radius: 8px; padding: 1rem;">
       <strong style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.9rem;"><code>/to-prd</code></strong>
-      <p style="font-size: 0.88rem; margin-top: 0.5rem; margin-bottom: 0;">Usa o contexto <em>da conversa atual</em>. Sem novas perguntas. Sintetiza o que o <code>/grill</code> já resolveu e publica como issue.</p>
+      <p style="font-size: 0.88rem; margin-top: 0.5rem; margin-bottom: 0;">Usa o contexto <em>da conversa atual</em>. Sem novas perguntas. Sintetiza o que o <code>/grill-me</code> já resolveu e publica como issue.</p>
     </div>
     <div style="border: 1.5px solid var(--accent); border-radius: 8px; padding: 1rem; background: var(--accent-light);">
       <strong style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.9rem;"><code>/write-a-prd</code></strong>
       <p style="font-size: 0.88rem; margin-top: 0.5rem; margin-bottom: 0;">Conduz a entrevista <em>e</em> gera o PRD em uma única skill. Inclui o grilling internamente. Use quando quiser um atalho do zero ao PRD.</p>
+      <p style="font-size: 0.78rem; margin-top: 0.5rem; margin-bottom: 0; color: #92400e;">⚠ Skill do repositório original — <strong>não instalada neste ambiente</strong>. Documentada aqui por completude; no nosso fluxo, use sempre o caminho da esquerda.</p>
     </div>
   </div>
 
@@ -211,6 +212,8 @@
   <h2>O PRD por Dentro — Clique para Entender Cada Seção</h2>
 
   <p>Um PRD gerado pelo agente sempre vira uma issue no GitHub. Clique em cada etiqueta colorida para ver por que aquela seção existe.</p>
+
+  <p style="font-size: 0.9rem; color: #6b7280;"><em>Nota sobre o label:</em> o PRD nasce com <code>ready-for-agent</code>, mas quando o <code>/to-issues</code> o fatia, esse label é <strong>removido do PRD</strong> e passa a valer apenas nas fatias aprovadas. O PRD fatiado é referência, não trabalho executável — mantê-lo na fila permitiria que um agente AFK o pegasse inteiro.</p>
 
   <div class="prd-shell">
     <div class="prd-titlebar">
@@ -388,7 +391,7 @@ notificationService.send(userId, event)
     </li>
     <li onclick="this.classList.toggle('done'); updateCheck(this)">
       <div class="check-box"></div>
-      <span>Há exatamente <strong>um seam de teste</strong> identificado (não zero, não três)</span>
+      <span>Há <strong>uma costura (seam) principal de integração</strong> identificada — funções puras não contam para o limite; mais de uma costura de integração exige justificativa no PRD; zero é defeito</span>
     </li>
     <li onclick="this.classList.toggle('done'); updateCheck(this)">
       <div class="check-box"></div>
@@ -400,6 +403,13 @@ notificationService.send(userId, event)
     </li>
   </ul>
   <div id="checklist-score" style="font-family: 'Helvetica Neue', sans-serif; font-size: 0.85rem; color: var(--muted); margin-top: 0.5rem;"></div>
+
+  <div class="callout">
+    <div class="callout-title">Este checklist tem um revisor automático: o agente <code>prd-reviewer</code></div>
+    <p>O gate oficial da pipeline entre o <code>/to-prd</code> e o <code>/to-issues</code> é o agente <strong><code>prd-reviewer</code></strong> — ele avalia os 8 itens deste checklist contra o PRD publicado (e contra o codebase real, quando disponível) e devolve um veredito: <em>pronto para /to-issues</em> ou <em>devolver ao grilling</em>, com a pergunta de grill que resolveria cada bloqueador. O <code>/to-prd</code> sugere rodá-lo automaticamente após publicar o PRD. Use o checklist manual acima para aprender a ler PRDs — e o revisor para não depender de ninguém lembrar dele.</p>
+  </div>
+
+  <p style="margin-top: 1rem;">O fluxo completo com o gate: <code>/grill-with-docs</code> → <code>/to-prd</code> → <strong><code>prd-reviewer</code></strong> → <code>/to-issues</code> → implementação.</p>
 
   <!-- ─── QUIZ ─── -->
   <section class="quiz">
@@ -515,7 +525,7 @@ notificationService.send(userId, event)
     </p>
     <p style="margin-top: 0.75rem;">
       <strong>Navegação:</strong>
-      <a href="./0002-como-o-grill-funciona.html">← Lição 2: Como o /grill funciona</a>
+      <a href="./0002-como-o-grill-funciona.html">← Lição 2: Como o /grill-me funciona</a>
       · Lição 4: /to-issues e vertical slices →
     </p>
     <div class="teacher-nudge">

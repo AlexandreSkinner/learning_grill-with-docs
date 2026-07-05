@@ -1,21 +1,16 @@
 ---
 name: matt-pocock-pipeline-learning
-description: Progresso do usuário no curso sobre a pipeline Matt Pocock — 5 lições concluídas com 100%
+description: Progresso do usuário no curso da pipeline Matt Pocock — 12 lições; 1–8 estudadas (1–5 com 100% nos quizzes); skills customizadas em 2026-07-04
 metadata:
   type: project
 ---
 
-Usuário completou todas as 5 lições do curso da pipeline Matt Pocock com 4/4 (100%) em cada quiz.
+O curso tem **12 lições** (1–5 pipeline, 6 apresentação, 7–9 setup/adoção/customização, 10–11 auxiliares, 12 capstone). Lições 1–8 estudadas com learning-records de sessão (1–5 com 4/4 nos quizzes); records 9–12 criados retroativamente em 2026-07-04 durante a revisão do processo — quizzes dessas lições ainda não realizados.
 
-**Why:** Objetivo de ensinar o processo ao time — precisava dominar antes de apresentar.
+**Why:** Objetivo de ensinar o processo ao time — dominar antes de apresentar.
 
-**How to apply:** Próximas sessões devem focar em aplicação prática (exercício de integração com feature real do projeto do usuário) e preparação para apresentação ao time.
+**How to apply:** A pipeline já foi aplicada num caso real (feature "Índices Compostos" do `Indices_Financeiros`, issues #3–#6, PR #7) e o processo foi revisado e melhorado em 2026-07-04: skills `grilling`, `to-prd`, `to-issues`, `implement` e o agente `prd-reviewer` foram customizados (classificação HITL/AFK, PRD-pai fora da fila, prova de execução de DDL, 1 PR por fatia, resumo de fechamento do grill, gate prd-reviewer), com lições e cheatsheet alinhados. Ver `ANALISE-PROCESSO.md` (seção 9 = status) e `REGISTRO-ALTERACOES-2026-07-04.md`. Próximos passos: quizzes das lições 9–12, apresentação ao time (Lição 6 + capstone), e rodar a próxima feature com as skills atualizadas.
 
-Lições concluídas:
-1. A Pipeline Completa — visão geral
-2. /grill por dentro — árvore de decisão, grill-me vs grill-with-docs
-3. Anatomia do PRD — seções, deep modules, test seams
-4. /to-issues e vertical slices — HITL/AFK, grafo de dependências
-5. /tdd — Red, Green, Refactor — loop real vs horizontal, prior art
+Pendências conscientes do processo: M4 (modo AFK do /tdd), M9 (caminho de volta TDD→PRD), M10 (promover /implement no fluxo documentado).
 
 [[user_learning-profile]]
