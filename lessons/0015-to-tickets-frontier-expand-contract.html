@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 15 — /to-tickets: Frontier e Expand–Contract</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Tracker compare ─── */
+    .tracker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .tracker-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .tracker-head {
+      padding: 0.55rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+    .tracker-body { padding: 0.85rem 1rem; font-size: 0.87rem; line-height: 1.65; }
+    .tracker-body p { margin-bottom: 0.5rem; }
+    .tracker-body p:last-child { margin-bottom: 0; }
+    .tracker-path {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.72rem;
+      background: #1e1e2e;
+      color: #a6e3a1;
+      padding: 0.5rem 0.75rem;
+      border-radius: 5px;
+      margin-top: 0.5rem;
+      line-height: 1.7;
+    }
+
+    /* ─── Frontier game ─── */
+    .frontier-game {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .fr-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .fr-body { padding: 1.25rem; }
+    .fr-instr {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .fr-ticket {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 0.8rem;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      background: white;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .fr-ticket:hover { border-color: var(--accent); }
+    .fr-ticket.done { background: var(--code-bg); cursor: default; opacity: 0.75; }
+    .fr-ticket.picked-right { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .fr-ticket.picked-wrong { border-color: var(--error); background: #fee2e2; pointer-events: none; }
+    .fr-ticket.missed { border-color: var(--success); background: #dcfce7; opacity: 0.6; pointer-events: none; }
+    .fr-status {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.5rem;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    .fr-status.closed { background: #dcfce7; color: #166534; }
+    .fr-status.open { background: var(--accent-light); color: #1d4ed8; }
+    .fr-title { flex: 1; }
+    .fr-blockers { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+    .fr-check-btn {
+      margin-top: 0.75rem;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 0.5rem 1.25rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .fr-check-btn:hover { opacity: 0.85; }
+    .fr-check-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .fr-feedback {
+      margin-top: 0.75rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      min-height: 1.4rem;
+    }
+
+    /* ─── Expand-contract steps ─── */
+    .ec-diagram {
+      margin: 1.5rem 0;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .ec-phase {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+    .ec-phase:last-child { border-bottom: none; }
+    .ec-badge {
+      flex-shrink: 0;
+      width: 90px;
+      text-align: center;
+      padding: 0.3rem 0;
+      border-radius: 5px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .ec-badge.expand   { background: var(--accent-light); color: #1d4ed8; }
+    .ec-badge.migrate  { background: #fef3c7; color: #92400e; }
+    .ec-badge.contract { background: #dcfce7; color: #166534; }
+    .ec-text { font-size: 0.88rem; line-height: 1.6; }
+
+    /* ─── Custom preservation table ─── */
+    .keep-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.84rem;
+      margin: 1.25rem 0;
+    }
+    .keep-table th {
+      text-align: left;
+      padding: 0.45rem 0.75rem;
+      background: var(--text);
+      color: white;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .keep-table td {
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .keep-yes { color: var(--success); font-weight: 700; white-space: nowrap; }
+    .keep-no  { color: var(--muted); white-space: nowrap; }
+
+    @media (max-width: 560px) {
+      .tracker-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 15 · Capítulo v1.1</span>
+    <h1><code>/to-tickets</code>: Frontier e Expand–Contract</h1>
+    <p class="lesson-subtitle">O sucessor do /to-issues — o que continua igual, o que ficou mais preciso, e a exceção nova para refactors largos.</p>
+  </header>
+
+  <!-- ─── WHAT IT IS ─── -->
+  <h2>O que o /to-tickets Faz</h2>
+
+  <p>O <code>/to-tickets</code> quebra um plano, spec ou a conversa atual em <strong>tickets</strong> — fatias verticais <em>tracer-bullet</em>, cada uma declarando os tickets que a <strong>bloqueiam</strong>. É a fusão do <code>/to-plan</code> com o <code>/to-issues</code> que você conheceu na Lição 4.</p>
+
+  <p>Quase tudo da Lição 4 continua valendo: fatias verticais que atravessam todas as camadas, demonstráveis sozinhas, prefactoring primeiro ("make the change easy, then make the easy change"), quiz de aprovação com o usuário antes de publicar, e publicação em ordem de dependência. O que a v1.1 adiciona é <strong>precisão</strong> em três pontos:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li>Cada fatia agora tem um <strong>limite de tamanho explícito</strong>: precisa caber em <em>uma janela de contexto fresca</em> de agente;</li>
+    <li>O conceito de <strong>frontier</strong> ganhou nome e virou o modo de trabalho;</li>
+    <li>Refactors largos ganharam uma <strong>exceção documentada</strong>: expand–contract.</li>
+  </ul>
+
+  <!-- ─── TWO TRACKERS ─── -->
+  <h2>Um Artefato, Dois Trackers</h2>
+
+  <p>A mudança de nome ("issues" → "tickets") vem com uma generalização prática: os mesmos tickets funcionam com ou sem um tracker de verdade. Só a forma das <em>blocking edges</em> muda:</p>
+
+  <div class="tracker-grid">
+    <div class="tracker-card">
+      <div class="tracker-head">📁 Arquivos locais</div>
+      <div class="tracker-body">
+        <p>Um arquivo por ticket, numerado em ordem de dependência. As dependências são <strong>texto</strong> ("Blocked by: ...") e você trabalha de cima para baixo, na mão.</p>
+        <div class="tracker-path">.scratch/&lt;feature&gt;/issues/<br>├── 01-schema-trilha.md<br>├── 02-parser-nfse.md<br>└── 03-relatorio.md</div>
+      </div>
+    </div>
+    <div class="tracker-card" style="border-color: var(--accent);">
+      <div class="tracker-head" style="background: var(--accent-light); color: #1d4ed8;">🔗 Tracker real (GitHub, Linear...)</div>
+      <div class="tracker-body">
+        <p>Uma issue por ticket; as dependências viram <strong>links nativos de bloqueio</strong>. Qualquer ticket cujos bloqueadores fecharam entra na frontier — e <strong>múltiplos agentes trabalham em paralelo</strong>.</p>
+        <p style="font-size: 0.8rem; color: var(--muted);">Labels: <code>ready-for-agent</code> por padrão — os tickets já nascem "agent-grabbable" por construção.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Frontier: o nome novo de uma ideia que você já viu</div>
+    <p>A Lição 4 ensinou "issues em ordem de dependência — pegue a próxima disponível". A v1.1 dá nome a isso: a <strong>frontier</strong> é o conjunto de tickets cujos bloqueadores já fecharam. Numa cadeia linear, a frontier é simplesmente o próximo de cima para baixo; num grafo largo, é o que permite paralelismo real entre devs e agentes. A instrução final da skill: <em>"trabalhe a frontier um ticket por vez com o <code>/implement</code>, limpando o contexto entre tickets."</em></p>
+  </div>
+
+  <!-- ─── SIZE RULE ─── -->
+  <h2>A Regra de Tamanho: Uma Janela de Contexto</h2>
+
+  <p>A v1.0 dizia que cada fatia devia ser "estreita mas completa". A v1.1 acrescenta o critério operacional que faltava: <em>"each slice is sized to fit in a single fresh context window"</em> — cada fatia precisa caber, do início ao fim, numa sessão de agente recém-aberta.</p>
+
+  <p>Isso muda como você avalia um breakdown: uma fatia pode ser vertical, demonstrável, bem descrita — e ainda assim <strong>errada</strong>, porque exigiria duas sessões para implementar. O sintoma clássico: o agente começa bem e degrada no meio, porque o contexto encheu. A fatia certa termina antes disso.</p>
+
+  <!-- ─── EXPAND CONTRACT ─── -->
+  <h2>A Exceção Nova: Refactors Largos e o Expand–Contract</h2>
+
+  <p>Nem todo trabalho aceita fatiamento vertical. A v1.1 documenta a exceção: o <strong>wide refactor</strong> — uma mudança <em>mecânica</em> única (renomear uma coluna, retipar um símbolo compartilhado) cujo <strong>raio de explosão</strong> (blast radius) atravessa o codebase inteiro. Um único edit quebra milhares de call sites de uma vez; nenhuma fatia vertical consegue "aterrissar verde".</p>
+
+  <p>Em vez de forçar um tracer bullet, sequencie como <strong>expand–contract</strong>:</p>
+
+  <div class="ec-diagram">
+    <div class="ec-phase">
+      <div class="ec-badge expand">1 · Expand</div>
+      <div class="ec-text">Adicione a forma <strong>nova ao lado da antiga</strong> — nada quebra, porque todo mundo ainda usa a antiga. Um ticket, sem bloqueadores.</div>
+    </div>
+    <div class="ec-phase">
+      <div class="ec-badge migrate">2 · Migrate</div>
+      <div class="ec-text">Migre os call sites em <strong>lotes dimensionados pelo blast radius</strong> (por pacote, por diretório) — cada lote é um ticket bloqueado pelo Expand. O CI fica verde entre lotes porque a forma antiga ainda existe.</div>
+    </div>
+    <div class="ec-phase">
+      <div class="ec-badge contract">3 · Contract</div>
+      <div class="ec-text">Delete a forma antiga quando <strong>nenhum caller restar</strong> — um ticket bloqueado por <em>todos</em> os lotes de migração.</div>
+    </div>
+  </div>
+
+  <p><strong>E quando nem os lotes conseguem ficar verdes sozinhos?</strong> Mantenha a sequência, mas deixe os lotes compartilharem um <em>integration branch</em>, todos bloqueando um ticket final de integrar-e-verificar — o verde só é prometido lá.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Por que isso importa para o nosso time</div>
+    <p>No caso real dos Índices Compostos, a dor de fatiar mudanças de schema apareceu na prática (a regra da prova de DDL nasceu dali). O expand–contract é a resposta oficial para a categoria vizinha: mudanças que não podem ser verticais porque <em>tudo</em> depende delas. Renomear <code>NRO_PESO</code> → <code>NR_PESO</code> num schema usado por 40 queries é exatamente esse caso.</p>
+  </div>
+
+  <!-- ─── FRONTIER GAME ─── -->
+  <h2>Exercício: Encontre a Frontier</h2>
+
+  <p>O grafo abaixo veio de um <code>/to-tickets</code>. Clique em <strong>todos os tickets que podem começar agora</strong> e depois confira.</p>
+
+  <div class="frontier-game">
+    <div class="fr-header">Frontier — quais tickets estão pegáveis?</div>
+    <div class="fr-body">
+      <div class="fr-instr">Frontier = aberto e com todos os bloqueadores fechados. Selecione e clique em Conferir.</div>
+      <div id="fr-list"></div>
+      <button class="fr-check-btn" id="fr-check" onclick="checkFrontier()">Conferir</button>
+      <div class="fr-feedback" id="fr-feedback"></div>
+    </div>
+  </div>
+
+  <!-- ─── WHAT WE KEEP ─── -->
+  <h2>O que Muda em Relação à Nossa Customização</h2>
+
+  <p>Nosso <code>/to-issues</code> local carrega melhorias do programa de 2026-07-04 que a v1.1 oficial <strong>não tem</strong>. Ao migrar para o <code>/to-tickets</code>, elas precisam ser portadas — são complementares, não conflitantes:</p>
+
+  <table class="keep-table">
+    <thead>
+      <tr>
+        <th>Regra</th>
+        <th>Na v1.1 oficial?</th>
+        <th>Ação na migração</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Classificação HITL/AFK proposta por fatia, com justificativa, no quiz de aprovação</td>
+        <td class="keep-no">Não — aplica <code>ready-for-agent</code> a tudo por padrão</td>
+        <td class="keep-yes">Portar</td>
+      </tr>
+      <tr>
+        <td>Prova de execução de DDL (script rodado contra banco descartável)</td>
+        <td class="keep-no">Não</td>
+        <td class="keep-yes">Portar</td>
+      </tr>
+      <tr>
+        <td>Tirar o PRD/spec-pai da fila (remover label + comentar com links das fatias)</td>
+        <td class="keep-no">Parcial — só diz "não feche nem modifique o pai"</td>
+        <td class="keep-yes">Portar</td>
+      </tr>
+      <tr>
+        <td>Quiz de granularidade e dependências com o usuário antes de publicar</td>
+        <td class="keep-yes" style="color: var(--success);">Sim — mantido</td>
+        <td class="keep-no">Nada a fazer</td>
+      </tr>
+      <tr>
+        <td>Blocking edges nativas e publicação em ordem de dependência</td>
+        <td class="keep-yes" style="color: var(--success);">Sim — reforçado (frontier)</td>
+        <td class="keep-no">Nada a fazer</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p style="font-size: 0.9rem; color: var(--muted);">O checklist consolidado de migração — todas as skills — está na Lição 17.</p>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. O que é a <em>frontier</em> no vocabulário do <code>/to-tickets</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Prioridade não entra na definição — um ticket de baixa prioridade sem bloqueadores está na frontier.">
+          Os tickets de maior prioridade, que devem ser feitos antes dos outros
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Frontier = tickets abertos cujos bloqueadores já fecharam. É o que permite que vários devs/agentes trabalhem em paralelo sem coordenação: qualquer um pega qualquer ticket da frontier.">
+          O conjunto de tickets abertos cujos bloqueadores já foram concluídos — prontos para começar
+        </button>
+        <button class="option"
+          data-wrong="Não. A frontier é sobre estado de dependências, não sobre quem executa.">
+          Os tickets classificados como AFK, que o agente pode executar sozinho
+        </button>
+        <button class="option"
+          data-wrong="Não. Isso descreve o 'fog of war' do /wayfinder (Lição 16) — a frontier do /to-tickets é o que está pronto para execução.">
+          A parte do plano que ainda não pôde ser especificada em tickets
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">2. Qual é a diferença entre publicar tickets em arquivos locais e num tracker real?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O conteúdo dos tickets é o mesmo nos dois modos — muda a forma das blocking edges.">
+          Tickets locais têm menos detalhes; o tracker real exige acceptance criteria
+        </button>
+        <button class="option"
+          data-wrong="Não. Os dois modos são oficiais e completos — a escolha depende do setup do projeto.">
+          Arquivos locais são um modo degradado, sem suporte a dependências
+        </button>
+        <button class="option"
+          data-wrong="Não. O template é essencialmente o mesmo; a diferença estrutural está nas edges e no paralelismo.">
+          O tracker real usa outro template de ticket, com seções extras
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Mesmos tickets, edges diferentes: em arquivos locais as dependências são texto e você trabalha de cima para baixo; num tracker real elas viram links nativos de bloqueio — a frontier fica visível e vários agentes trabalham em paralelo.">
+          Local: edges como texto, trabalho manual top-down. Tracker real: edges nativas de bloqueio, frontier visível e paralelismo entre agentes
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Por que um <em>wide refactor</em> não pode ser um tracer bullet vertical — e qual é a sequência correta?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! O blast radius da mudança mecânica quebra milhares de call sites de uma vez — nenhuma fatia aterrissa verde. Expand (nova forma ao lado da antiga) → Migrate em lotes (cada um bloqueado pelo Expand) → Contract (deletar a antiga, bloqueado por todos os lotes).">
+          Porque um único edit quebra call sites demais para qualquer fatia ficar verde; a sequência é expand → migrate em lotes → contract
+        </button>
+        <button class="option"
+          data-wrong="Não. O problema não é tempo de execução — é que a mudança atômica quebra o codebase inteiro de uma vez.">
+          Porque refactors largos demoram mais que uma janela de contexto; a solução é dividir em sprints
+        </button>
+        <button class="option"
+          data-wrong="Não. O expand–contract é exatamente a forma de fazer wide refactors com CI verde — não é caso de desligar o CI.">
+          Porque o CI precisa ser desativado durante o refactor; a sequência é migrar tudo num único branch
+        </button>
+        <button class="option"
+          data-wrong="Não. A ordem é oposta: primeiro expand (adicionar a nova forma), contract é o passo final (deletar a antiga).">
+          Porque é preciso deletar a forma antiga primeiro (contract) e só então adicionar a nova (expand)
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">4. Quais das nossas customizações precisam ser portadas ao migrar do <code>/to-issues</code> para o <code>/to-tickets</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O quiz de aprovação com o usuário existe na v1.1 (granularidade, edges, merge/split) — não precisa ser portado.">
+          O quiz de aprovação do breakdown — a v1.1 removeu essa etapa
+        </button>
+        <button class="option"
+          data-wrong="Não. As blocking edges são nativas da v1.1 e até ganharam reforço com o conceito de frontier.">
+          As blocking edges entre tickets — a v1.1 publica sem dependências
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! A v1.1 aplica ready-for-agent a tudo por padrão (sem proposta HITL/AFK por fatia), não tem a regra da prova de DDL, e só diz 'não modifique o pai' (nós removemos o label e comentamos com links). Essas três são nossas e precisam ser portadas.">
+          A classificação HITL/AFK por fatia, a prova de execução de DDL e a retirada do spec-pai da fila
+        </button>
+        <button class="option"
+          data-wrong="Não. O fatiamento vertical é o núcleo da skill nas duas versões — nunca foi customização nossa.">
+          O fatiamento vertical em si — a v1.1 voltou ao fatiamento horizontal
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/to-tickets/SKILL.md" target="_blank">to-tickets/SKILL.md (v1.1)</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/to-tickets.md" target="_blank">docs/engineering/to-tickets.md</a>
+      · cópia local: <a href="../reference/skills-v1.1/to-tickets.md" target="_blank">reference/skills-v1.1/to-tickets.md</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0014-grilling-v11-fatos-decisoes-gate.html">← Lição 14: Grilling v1.1</a>
+      · <a href="./0016-wayfinder-mapa-planos-grandes.html">Lição 16: /wayfinder →</a>
+    </p>
+    <div class="teacher-nudge">
+      Tem um refactor largo engavetado no backlog (rename de coluna, retipagem)? Descreva-o ao agente e peça a sequência expand–contract com os lotes dimensionados pelo blast radius real do projeto.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Frontier game ──────────────────────────────────────────────────────
+const tickets = [
+  { id: 1, title: 'Expand: coluna NR_PESO ao lado de NRO_PESO', status: 'closed', blockers: [], frontier: false },
+  { id: 2, title: 'Parser NFS-e: normalizar CNPJ de prestador PF', status: 'closed', blockers: [], frontier: false },
+  { id: 3, title: 'Migrate lote 1: queries do módulo de auditoria', status: 'open', blockers: [1], frontier: true },
+  { id: 4, title: 'Migrate lote 2: queries do módulo de relatórios', status: 'open', blockers: [1], frontier: true },
+  { id: 5, title: 'Relatório master-detail com campos normalizados', status: 'open', blockers: [2, 3], frontier: false },
+  { id: 6, title: 'Export Excel do relatório', status: 'open', blockers: [], frontier: true },
+  { id: 7, title: 'Contract: remover coluna NRO_PESO', status: 'open', blockers: [3, 4], frontier: false },
+];
+
+const picked = new Set();
+let frChecked = false;
+
+function renderFrontier() {
+  const list = document.getElementById('fr-list');
+  list.innerHTML = '';
+  tickets.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'fr-ticket' + (t.status === 'closed' ? ' done' : '');
+    el.id = 'fr-t' + t.id;
+    const blockersTxt = t.blockers.length ? '← bloqueado por #' + t.blockers.join(', #') : 'sem bloqueadores';
+    el.innerHTML = `
+      <span class="fr-status ${t.status}">${t.status === 'closed' ? 'fechado' : 'aberto'}</span>
+      <span class="fr-title">#${t.id} — ${t.title}</span>
+      <span class="fr-blockers">${blockersTxt}</span>
+    `;
+    if (t.status !== 'closed') {
+      el.addEventListener('click', () => {
+        if (frChecked) return;
+        if (picked.has(t.id)) { picked.delete(t.id); el.style.borderColor = ''; el.style.background = ''; }
+        else { picked.add(t.id); el.style.borderColor = 'var(--accent)'; el.style.background = 'var(--accent-light)'; }
+      });
+    }
+    list.appendChild(el);
+  });
+}
+
+function checkFrontier() {
+  if (frChecked) return;
+  frChecked = true;
+  document.getElementById('fr-check').disabled = true;
+  let ok = true;
+  tickets.forEach(t => {
+    if (t.status === 'closed') return;
+    const el = document.getElementById('fr-t' + t.id);
+    const isPicked = picked.has(t.id);
+    if (t.frontier && isPicked) el.classList.add('picked-right');
+    else if (!t.frontier && isPicked) { el.classList.add('picked-wrong'); ok = false; }
+    else if (t.frontier && !isPicked) { el.classList.add('missed'); ok = false; }
+  });
+  const fb = document.getElementById('fr-feedback');
+  fb.textContent = ok
+    ? '✓ Perfeito! Frontier = #3 e #4 (o Expand #1 fechou) e #6 (sem bloqueadores). #5 espera o lote 1; #7 (Contract) espera todos os lotes de migração.'
+    : '✗ A frontier correta: #3 e #4 (bloqueador #1 já fechou) e #6 (sem bloqueadores). #5 ainda espera #3; #7 é o Contract — só abre quando todos os lotes de migração fecharem.';
+  fb.style.color = ok ? 'var(--success)' : 'var(--error)';
+}
+
+renderFrontier();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 20 — /pr: Resumo Visual e Merge Danger</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/chapter.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 20 · Capítulo v1.3</span>
+    <h1>/pr: Resumo Visual e Merge Danger</h1>
+    <p class="lesson-subtitle">Um PR que se revisa rápido: uma figura em vez de um parágrafo, evidência antes/depois e uma afirmação explícita de quão perigoso é fazer merge.</p>
+  </header>
+
+  <h2>O problema</h2>
+
+  <p>Com o <code>/implement-spec</code> você revisa a integration branch inteira no fim. Se o corpo do PR for um muro de texto descrevendo o diff, o gargalo vira o revisor humano. A queixa que a documentação cita é consistente: "tudo que preciso saber é o que mudou, como foi verificado, o que pode quebrar e se é seguro fazer merge".</p>
+
+  <p>A skill <code>/pr</code> é <strong>só o formato do corpo</strong> — não faz push, não abre o PR, não decide o conteúdo. É <em>model-invoked</em>: o agente a usa sozinho quando vai escrever um corpo de PR. Os visuais do Summary são adaptados do <code>show-me</code>, de Dex Horthy (Humanlayer), com crédito no repo.</p>
+
+  <h2>O template: 3 seções, nessa ordem</h2>
+
+  <div class="diagram">## Summary
+&lt;diagrama, diff-sketch ou árvore&gt;
+
+## Evidence
+- <strong>Before:</strong> &lt;screenshot / saída / teste falhando&gt;
+  <strong>After:</strong>  &lt;screenshot / saída / teste passando&gt;
+
+## Merge Danger
+<strong>Door:</strong> &lt;one-way ou two-way&gt;
+<strong>Blast Radius:</strong> &lt;uma palavra&gt;</div>
+
+  <div class="card-grid">
+    <div class="card"><strong>Summary</strong>A <em>menor visão</em> que deixa o ponto claro: pseudocódigo, árvore de chamadas, árvore de componentes, árvore de arquivos, Mermaid ou <code>diff</code>. Raramente mais de um. Sem preâmbulo; usa a linguagem do <code>GLOSSARY.md</code>.</div>
+    <div class="card"><strong>Evidence</strong>Screenshot é S-tier (mudança visual). Execução é A-tier: o teste exato que falhava e agora passa. "Testes verdes" sozinho é uma afirmação, não um antes/depois.</div>
+    <div class="card"><strong>Door</strong>Two-way: dá para voltar atrás. One-way: ações destrutivas ou decisões difíceis de reverter (migração destrutiva, remoção de API pública).</div>
+    <div class="card"><strong>Blast Radius</strong>O que quebra se estiver errado: consumidores de API, layout, responsividade mobile…</div>
+  </div>
+
+  <h2>Exemplo: o mesmo PR, dois corpos</h2>
+
+  <p>Ilustrativo (não é um PR real). Imagine uma mudança que faz o cálculo de índice usar cache quando a fórmula não mudou.</p>
+
+  <div class="diagram"><span class="del">Antes (prosa):
+  "Este PR adiciona uma verificação no fluxo de salvamento para evitar
+   recálculos desnecessários quando o conteúdo é o mesmo, retornando o
+   resultado em cache e, caso contrário, gravando o novo conteúdo e
+   invalidando o cache, o que melhora o desempenho..."</span>
+
+<span class="add">Depois (/pr):
+  ## Summary
+   on(save)
+  -  write content
+  +  if content is unchanged
+  +    return cached result
+  +  write new content
+  +  invalidate cache</span></div>
+
+  <p>O revisor entende a forma da mudança antes de abrir o diff. É a ideia central: <em>o revisor já tem o diff aberto; o corpo mostra o formato dele</em>.</p>
+
+  <h2>A ideia que mais importa: a porta</h2>
+
+  <p>"Door" transforma "isso é seguro?" de intuição em <strong>afirmação declarada</strong> que o revisor pode contestar — e diz onde gastar atenção: passe os olhos num two-way de raio pequeno; leia devagar um one-way.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Não confie cegamente na porta do agente</div>
+    <p>Quem escreveu a mudança é quem a avalia: desconfie mais justamente de "two-way, raio pequeno". A documentação lembra: <em>"reverter um commit não desenvia um lote de e-mails"</em>, e uma feature flag só continua two-way até a primeira escrita no formato novo. A skill dá uma <em>definição</em>, não um checklist. Duas defesas: dê ao agente a spec/ticket, não só o diff; e escreva no repo o que <em>sempre</em> é one-way (migrações de schema, tudo que sai para fora ou apaga).</p>
+  </div>
+
+  <h2>O que o vídeo acrescenta</h2>
+  <ul style="margin-left:1.5rem; margin-bottom:1.2rem;">
+    <li><strong>O gargalo é a revisão:</strong> para Matt, PR ainda é o principal gargalo para o trabalho chegar na main, e o objetivo da skill é deixar a <em>revisão humana</em> o mais fácil possível.</li>
+    <li><strong>Evidência constrói confiança no agente:</strong> sem exigir prova concreta, "é fácil o agente dizer que provavelmente funciona porque leu o código". Pedir evidência faz o agente rodar um teste extra ou tirar um screenshot. Matt diz estar obcecado com <em>verificação</em>.</li>
+    <li><strong>Exemplo real:</strong> um PR que fundiu dois algoritmos quase iguais, com arquivos removidos/adicionados, a árvore de chamadas e um antes/depois numa entidade real. Veredito: two-way (refactor puro mais uma mudança deliberada de comportamento), raio pequeno, então não precisa de revisão tão rigorosa.</li>
+    <li><strong>Invocação:</strong> ele diz que é a skill <em>model-invoked</em> mais consistentemente acionada que já viu, pelo menos no Opus 5.5. É relato de uso dele, não garantia: confira no seu harness.</li>
+  </ul>
+
+  <h2>Lacunas (o que a skill não faz)</h2>
+  <ul style="margin-left:1.5rem; margin-bottom:1.2rem;">
+    <li><strong>Template do repo:</strong> a skill não lê <code>.github/pull_request_template.md</code>. Sem decisão sua, o agente recebe duas instruções para o mesmo documento. Resolva nos docs do agente.</li>
+    <li><strong>Não abre o PR</strong> nem triagem comentários de revisão; não atualiza o corpo quando o PR muda (peça reescrita).</li>
+    <li><strong>Mermaid</strong> não renderiza no terminal — só no GitHub/GitLab. Árvore de chamadas e diff leem igual em qualquer lugar.</li>
+    <li>Se o corpo está enorme porque o <em>diff</em> é enorme, o problema é o tamanho do PR; o <code>/pr</code> não o divide.</li>
+  </ul>
+
+  <h2>Para o nosso time</h2>
+  <p>Já temos a regra "1 PR por fatia" e o gate de DDL. O <code>/pr</code> encaixa por cima: o campo <strong>Door</strong> é o lugar natural para a nossa "prova de DDL" — toda migração de banco é, por definição, candidata a one-way.</p>
+
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual mudança é a candidata mais clara a <em>one-way door</em>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Um ajuste de cor em CSS se reverte com um commit.">Ajustar a cor de um botão num arquivo de estilos</button>
+        <button class="option" data-wrong="Não. Um rename interno e coberto por testes é facilmente reversível.">Renomear uma função interna coberta por testes</button>
+        <button class="option" data-explanation="✓ Correto! Apagar colunas destrói dados: reverter o código não os traz de volta. É o exemplo canônico de ação destrutiva.">Migração que apaga uma coluna com dados em produção</button>
+        <button class="option" data-wrong="Não. Um texto de documentação se reverte sem efeitos colaterais.">Corrigir um erro de digitação no texto do README</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Por que o campo "Door" é escrito de forma explícita?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! A afirmação explícita pode ser contestada e direciona a atenção: skim num two-way pequeno, leitura lenta num one-way.">Vira uma afirmação contestável que mostra onde o revisor deve focar</button>
+        <button class="option" data-wrong="Não. A skill não bloqueia merges; ela só declara o risco.">Impede automaticamente o merge de qualquer PR one-way</button>
+        <button class="option" data-wrong="Não. Quem decide o rollback é o time, não a skill.">Executa o rollback sozinho caso o PR cause problemas</button>
+        <button class="option" data-wrong="Não. O campo não substitui testes nem revisão.">Substitui a necessidade de testes e de revisão humana</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="3">
+      <p class="question-text">3. Qual item é evidência válida no formato do <code>/pr</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Isso é só uma afirmação, sem antes/depois.">A frase "todos os testes estão passando agora"</button>
+        <button class="option" data-wrong="Não. Prosa sobre intenção não demonstra que funciona.">Um parágrafo descrevendo a intenção da mudança</button>
+        <button class="option" data-wrong="Não. Contagem de linhas não mostra que o comportamento mudou.">A contagem de linhas adicionadas e removidas</button>
+        <button class="option" data-explanation="✓ Correto! O teste exato que falhava antes e passa agora (em pseudocódigo) mostra o antes e o depois — A-tier. Screenshot é S-tier se a mudança for visual.">O teste exato que falhava antes e passa depois da mudança</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+    <div class="score-bar"></div>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/pr/SKILL.md" target="_blank">pr/SKILL.md</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/pr.md" target="_blank">docs/pr.md</a>
+      · <a href="https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md" target="_blank">show-me (Dex Horthy)</a>
+      · cópias locais: <a href="../reference/skills-v1.3/pr.md">SKILL</a>, <a href="../reference/skills-v1.3/doc-pr.md">docs</a>
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0019-implement-spec-grafo-de-tarefas.html">← Lição 19</a>
+      · <a href="./0021-retro-e-migracao-v13.html">Próxima: Lição 21, /retro e migração →</a>
+      · <a href="../index.html">Índice do curso</a>
+    </p>
+    <div class="teacher-nudge">Pegue um PR recente do time e peça ao agente para reescrever o corpo no formato <code>/pr</code>. Compare: dá para entender a mudança só pela figura?</div>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

@@ -187,6 +187,21 @@
     .tag-tools     { background: #2e1f1a; color: #fb923c; }
     .tag-capstone  { background: #2e1a2e; color: #e879f9; }
     .tag-reference { background: #1a2030; color: #94a3b8; }
+    .tag-v11       { background: #2e2812; color: #facc15; }
+    .tag-v13       { background: #12301f; color: #4ade80; }
+
+    .chapter-note {
+      font-size: 0.82rem;
+      color: #64748b;
+      line-height: 1.6;
+      margin: -0.5rem 0 1.25rem;
+      max-width: 720px;
+    }
+    .chapter-note code {
+      font-family: 'SF Mono', monospace;
+      font-size: 0.9em;
+      color: #94a3b8;
+    }
 
     .lc-title {
       font-size: 0.95rem;
@@ -242,7 +257,6 @@
       flex-shrink: 0;
       margin-top: 0.1rem;
     }
-    .ref-info {}
     .ref-title {
       font-size: 0.92rem;
       font-weight: 700;
@@ -316,7 +330,8 @@
     <div class="hero-eyebrow">Curso · Matt Pocock Engineering Pipeline</div>
     <h1>De Ticket Vago<br>a <span>PR com Contexto</span></h1>
     <p class="hero-sub">
-      12 lições interativas sobre o processo de desenvolvimento com IA — do grill ao merge.
+      21 lições interativas sobre o processo de desenvolvimento com IA — do grill ao merge,
+      incluindo os capítulos sobre as atualizações v1.1 e v1.3 das skills.
       Construído para ensinar ao time que já usa AI mas sem processo.
     </p>
     <div class="pipeline-mini">
@@ -344,9 +359,9 @@
 
   <!-- ─── STATS ─── -->
   <div class="stats-bar">
-    <div class="stat-item"><span class="stat-num">12</span><span class="stat-label">Lições</span></div>
-    <div class="stat-item"><span class="stat-num">4</span><span class="stat-label">Skills principais</span></div>
-    <div class="stat-item"><span class="stat-num">48</span><span class="stat-label">Questões de quiz</span></div>
+    <div class="stat-item"><span class="stat-num">21</span><span class="stat-label">Lições</span></div>
+    <div class="stat-item"><span class="stat-num">3</span><span class="stat-label">Versões cobertas</span></div>
+    <div class="stat-item"><span class="stat-num">85</span><span class="stat-label">Questões de quiz</span></div>
     <div class="stat-item"><span class="stat-num">1</span><span class="stat-label">Projeto real</span></div>
     <div class="stat-item"><span class="stat-num">45min</span><span class="stat-label">Script de apresentação</span></div>
   </div>
@@ -370,7 +385,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0002-como-o-grill-funciona.html">
-        <div class="lc-meta"><span class="lc-num">02</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">02</span><span class="lc-tag tag-skill">grill-me</span></div>
         <div class="lc-title">Como o /grill-me Funciona Por Dentro</div>
         <div class="lc-desc">Árvore de decisão, grill-me vs. grill-with-docs, as 3 categorias de ataque e quando criar um ADR.</div>
         <div class="lc-skill">/grill-with-docs · /grill-me</div>
@@ -378,7 +393,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0003-anatomia-do-prd.html">
-        <div class="lc-meta"><span class="lc-num">03</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">03</span><span class="lc-tag tag-skill">to-prd</span></div>
         <div class="lc-title">Anatomia do PRD</div>
         <div class="lc-desc">As 7 seções, módulos profundos vs. rasos, o seam de teste único e o checklist de validação.</div>
         <div class="lc-skill">/to-prd</div>
@@ -386,7 +401,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0004-to-issues-e-vertical-slices.html">
-        <div class="lc-meta"><span class="lc-num">04</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">04</span><span class="lc-tag tag-skill">to-issues</span></div>
         <div class="lc-title">/to-issues e Vertical Slices</div>
         <div class="lc-desc">Fatias verticais vs. horizontais, classificação HITL/AFK, ordenação por dependência.</div>
         <div class="lc-skill">/to-issues</div>
@@ -394,7 +409,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0005-tdd-red-green-refactor.html">
-        <div class="lc-meta"><span class="lc-num">05</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">05</span><span class="lc-tag tag-skill">tdd</span></div>
         <div class="lc-title">TDD: Red → Green → Refactor</div>
         <div class="lc-desc">O ciclo de 3 fases, prior art, 4 erros comuns e como o seam conecta PRD ao teste.</div>
         <div class="lc-skill">/tdd</div>
@@ -434,7 +449,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0010-diagnose-debugging-estruturado.html">
-        <div class="lc-meta"><span class="lc-num">10</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">10</span><span class="lc-tag tag-skill">diagnosing-bugs</span></div>
         <div class="lc-title">/diagnosing-bugs: Debugging Estruturado</div>
         <div class="lc-desc">Loop de feedback antes da hipótese, as 6 fases, o formato falsificável e a conexão com /tdd.</div>
         <div class="lc-skill">/diagnosing-bugs</div>
@@ -442,7 +457,7 @@
       </a>
 
       <a class="lesson-card" href="lessons/0011-handoff-contexto-entre-sessoes.html">
-        <div class="lc-meta"><span class="lc-num">11</span><span class="lc-tag tag-skill">Skill</span></div>
+        <div class="lc-meta"><span class="lc-num">11</span><span class="lc-tag tag-skill">handoff</span></div>
         <div class="lc-title">/handoff: Contexto Entre Sessões</div>
         <div class="lc-desc">Handoff vs. Compact, as 4 categorias que somem silenciosamente e o teste do agente fresco.</div>
         <div class="lc-skill">/handoff</div>
@@ -454,6 +469,109 @@
         <div class="lc-title">Do Ticket ao Merge — Pipeline Completa</div>
         <div class="lc-desc">Timeline interativa do auditoria_nfe: 7 etapas clicáveis do ticket vazio ao PR merged. Para apresentar ao time.</div>
         <div class="lc-skill">todo o processo em uma timeline</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+    </div>
+
+    <!-- ─── CHAPTER V1.1 ─── -->
+    <div class="section-header">
+      <span class="section-title">Capítulo v1.1 — A Evolução</span>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="chapter-note">
+      Matt Pocock lançou a v1.1 das skills: <code>/to-prd</code> virou <code>/to-spec</code>, <code>/to-plan</code> + <code>/to-issues</code> viraram <code>/to-tickets</code>,
+      o grilling ganhou o gate de confirmação, e chegaram <code>/wayfinder</code>, <code>/research</code> e o novo fluxo de 5 etapas.
+      As Lições 1–12 permanecem intactas como registro da v1.0 — este capítulo documenta o que mudou e por quê.
+    </p>
+
+    <div class="lesson-grid">
+
+      <a class="lesson-card" href="lessons/0013-v11-o-novo-fluxo-oficial.html">
+        <div class="lc-meta"><span class="lc-num">13</span><span class="lc-tag tag-v11">v1.1</span></div>
+        <div class="lc-title">A v1.1 e o Novo Fluxo Oficial</div>
+        <div class="lc-desc">Por que /to-prd virou /to-spec e /to-issues virou /to-tickets — e o fluxo de 5 etapas: grilling → spec → tickets → implement → code review.</div>
+        <div class="lc-skill">/to-spec · /to-tickets · migração</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card" href="lessons/0014-grilling-v11-fatos-decisoes-gate.html">
+        <div class="lc-meta"><span class="lc-num">14</span><span class="lc-tag tag-v11">v1.1</span></div>
+        <div class="lc-title">Grilling v1.1: Fatos, Decisões e o Gate</div>
+        <div class="lc-desc">As 3 correções: uma pergunta por vez, gate de confirmação antes de implementar, e a separação fatos/decisões que acabou com o self-grilling.</div>
+        <div class="lc-skill">/grilling</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card" href="lessons/0015-to-tickets-frontier-expand-contract.html">
+        <div class="lc-meta"><span class="lc-num">15</span><span class="lc-tag tag-v11">v1.1</span></div>
+        <div class="lc-title">/to-tickets: Frontier e Expand–Contract</div>
+        <div class="lc-desc">Tickets em arquivos locais ou tracker real, a frontier de execução paralela, e a exceção para refactors largos: expand → migrate → contract.</div>
+        <div class="lc-skill">/to-tickets</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card" href="lessons/0016-wayfinder-mapa-planos-grandes.html">
+        <div class="lc-meta"><span class="lc-num">16</span><span class="lc-tag tag-v11">v1.1</span></div>
+        <div class="lc-title">/wayfinder: O Mapa para Planos Grandes</div>
+        <div class="lc-desc">Planos maiores que uma sessão viram um mapa de decisões no tracker: fog of war, 4 tipos de ticket, e as skills de apoio /research e /prototype.</div>
+        <div class="lc-skill">/wayfinder · /research · /prototype</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card featured" href="lessons/0017-tdd-code-review-v11-migracao.html">
+        <div class="lc-meta"><span class="lc-num">17</span><span class="lc-tag tag-v11">v1.1</span></div>
+        <div class="lc-title">TDD e Code Review — o Refactor Mudou de Casa</div>
+        <div class="lc-desc">O /tdd virou referência, o refactor migrou para o /code-review com os 12 smells de Fowler — e o checklist de migração das nossas customizações.</div>
+        <div class="lc-skill">/tdd · /code-review · /implement</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+    </div>
+
+    <!-- ─── CHAPTER V1.3 ─── -->
+    <div class="section-header">
+      <span class="section-title">Capítulo v1.3 — A Metade Final do Fluxo</span>
+      <div class="section-line"></div>
+    </div>
+
+    <p class="chapter-note">
+      A v1.3 (acumulando a v1.2) traz <code>/implement-spec</code>, <code>/pr</code> e <code>/retro</code>, renomeia <code>CONTEXT.md</code> para <code>GLOSSARY.md</code>,
+      remove skills e muda o grilling para rodadas. Fontes locais em <code>reference/skills-v1.3/</code>.
+    </p>
+
+    <div class="lesson-grid">
+
+      <a class="lesson-card" href="lessons/0018-v13-a-metade-final-do-fluxo.html">
+        <div class="lc-meta"><span class="lc-num">18</span><span class="lc-tag tag-v13">v1.3</span></div>
+        <div class="lc-title">Skills v1.3: A Metade Final do Fluxo</div>
+        <div class="lc-desc">O que as três skills novas fecham, e o que quebra: GLOSSARY.md, skills removidas, grilling em rodadas.</div>
+        <div class="lc-skill">v1.2 + v1.3 · implicações</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card" href="lessons/0019-implement-spec-grafo-de-tarefas.html">
+        <div class="lc-meta"><span class="lc-num">19</span><span class="lc-tag tag-v13">v1.3</span></div>
+        <div class="lc-title">/implement-spec: A Spec Inteira numa Execução</div>
+        <div class="lc-desc">Tickets como grafo, frontier em paralelo, worktree por ticket, integration branch — com simulador de frontier e as armadilhas reais.</div>
+        <div class="lc-skill">/implement-spec</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card" href="lessons/0020-pr-resumo-visual-merge-danger.html">
+        <div class="lc-meta"><span class="lc-num">20</span><span class="lc-tag tag-v13">v1.3</span></div>
+        <div class="lc-title">/pr: Resumo Visual e Merge Danger</div>
+        <div class="lc-desc">Corpo de PR como figura, evidência antes/depois e a porta one-way/two-way.</div>
+        <div class="lc-skill">/pr</div>
+        <span class="lc-arrow">→</span>
+      </a>
+
+      <a class="lesson-card featured" href="lessons/0021-retro-e-migracao-v13.html">
+        <div class="lc-meta"><span class="lc-num">21</span><span class="lc-tag tag-v13">v1.3</span></div>
+        <div class="lc-title">/retro e a Migração para a v1.3</div>
+        <div class="lc-desc">Consertar o ambiente do agente em vez do código, e o plano de migração da nossa máquina.</div>
+        <div class="lc-skill">/retro · migração</div>
         <span class="lc-arrow">→</span>
       </a>
 

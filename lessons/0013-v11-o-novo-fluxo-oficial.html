@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 13 — A v1.1 e o Novo Fluxo Oficial</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Version banner ─── */
+    .version-banner {
+      background: linear-gradient(135deg, #1e1e2e 0%, #24273a 100%);
+      color: #cdd6f4;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1.5rem 0 2rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+    }
+    .vb-tag {
+      display: inline-block;
+      background: #f9e2af;
+      color: #1e1e2e;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 0.6rem;
+    }
+    .vb-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.4rem; }
+    .vb-sub { font-size: 0.85rem; opacity: 0.75; line-height: 1.6; }
+
+    /* ─── Old vs New pipeline ─── */
+    .flow-compare { margin: 1.5rem 0; }
+    .flow-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .flow-label.old { color: var(--muted); }
+    .flow-label.new { color: var(--accent); }
+    .flow-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-bottom: 1.5rem;
+    }
+    .flow-box {
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .flow-box.old { background: var(--code-bg); color: var(--muted); border: 1.5px dashed var(--border); }
+    .flow-box.new { background: var(--accent); color: white; }
+    .flow-box.new-skill { background: #16a34a; color: white; }
+    .flow-arrow { color: var(--muted); font-size: 1rem; padding: 0 0.1rem; }
+
+    /* ─── Rename cards ─── */
+    .rename-card {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .rename-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1.1rem;
+      background: var(--code-bg);
+      border-bottom: 1px solid var(--border);
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+    .rn-old { color: var(--muted); text-decoration: line-through; }
+    .rn-arrow { color: var(--accent); font-weight: 700; }
+    .rn-new { color: var(--accent); font-weight: 700; }
+    .rename-body { padding: 1rem 1.25rem; font-size: 0.92rem; line-height: 1.65; }
+    .rename-body p:last-child { margin-bottom: 0; }
+
+    /* ─── Fate classifier game ─── */
+    .fate-game {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .fg-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .fg-body { padding: 1.25rem; }
+    .fg-progress {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.75rem;
+    }
+    .fg-skill {
+      text-align: center;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 1rem;
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+    .fg-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+    .fg-btn {
+      padding: 0.55rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .fg-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+    .fg-btn.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .fg-btn.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .fg-btn.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.55; }
+    .fg-feedback {
+      margin-top: 0.75rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      min-height: 2rem;
+    }
+    .fg-score {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ─── Terminal ─── */
+    .terminal {
+      background: #1e1e2e;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.82rem;
+    }
+    .terminal-bar {
+      background: #181825;
+      padding: 0.5rem 0.9rem;
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      border-bottom: 1px solid #313244;
+    }
+    .tdot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-body { padding: 1rem 1.25rem; line-height: 1.9; }
+    .t-prompt { color: #89b4fa; }
+    .t-cmd    { color: #cdd6f4; }
+    .t-output { color: #6c7086; }
+    .t-warn   { color: #fab387; }
+
+    @media (max-width: 540px) {
+      .fg-options { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 13 · Capítulo v1.1</span>
+    <h1>A v1.1 e o Novo Fluxo Oficial</h1>
+    <p class="lesson-subtitle">O que mudou na maior atualização das skills — renomeações, fusões e o fluxo que agora tem cinco etapas.</p>
+  </header>
+
+  <!-- ─── CONTEXT ─── -->
+  <div class="version-banner">
+    <span class="vb-tag">Capítulo v1.1 · Lições 13–17</span>
+    <div class="vb-title">As Lições 1–12 documentam a v1.0 — de propósito.</div>
+    <div class="vb-sub">Este capítulo cobre a atualização v1.1 do <code style="background:rgba(255,255,255,0.1); color:#f9e2af;">mattpocock/skills</code> sem alterar as lições originais. Comparar as duas versões mostra <em>como um processo evolui</em> — e essa evolução é, em si, uma lição para o time.</div>
+  </div>
+
+  <h2>O que é a v1.1</h2>
+
+  <p>Depois de um longo período de desenvolvimento, Matt Pocock lançou a versão 1.1 do repositório de skills. Nas palavras dele, a release contém <em>"uma quantidade impressionante de mudanças"</em>: uma abordagem inteiramente nova para o grilling, atualizações em várias skills existentes e a renomeação de duas skills centrais do fluxo.</p>
+
+  <p>As mudanças se agrupam em cinco frentes — cada uma é uma lição deste capítulo:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Renomeações e novo fluxo</strong> — esta lição</li>
+    <li><strong>Melhorias no grilling</strong> — fatos vs. decisões e o gate de confirmação (Lição 14)</li>
+    <li><strong><code>/to-tickets</code></strong> — a fusão de <code>/to-plan</code> + <code>/to-issues</code>, frontier e expand–contract (Lição 15)</li>
+    <li><strong><code>/wayfinder</code></strong> — planejamento maior que uma sessão, com <code>/research</code> e <code>/prototype</code> (Lição 16)</li>
+    <li><strong>TDD e Code Review</strong> — o refactor mudou de casa, smells de Fowler e o guia de migração (Lição 17)</li>
+  </ul>
+
+  <p>
+    Fonte primária:
+    <a href="https://www.aihero.dev/skills/skills-changelog-v1-1-wayfinder-to-spec-to-tickets-grilling-improvements" target="_blank">Changelog oficial da v1.1 (aihero.dev)</a>
+    — cópia local em <a href="../reference/skills-v1.1/changelog-v1.1.txt" target="_blank">reference/skills-v1.1/</a>.
+  </p>
+
+  <!-- ─── THE FLOW ─── -->
+  <h2>O Fluxo: de 4 para 5 Etapas Nomeadas</h2>
+
+  <p>A pergunta que Matt mais recebia era <em>"qual é o fluxo principal que eu devo usar?"</em>. A v1.1 responde com um ciclo de vida completo — e dá nome a duas etapas que antes ficavam implícitas: a implementação e a revisão.</p>
+
+  <div class="flow-compare">
+    <span class="flow-label old">v1.0 — como as Lições 1–5 ensinaram</span>
+    <div class="flow-row">
+      <div class="flow-box old">/grill-me</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box old">/to-prd</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box old">/to-issues</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box old">/tdd</div>
+    </div>
+
+    <span class="flow-label new">v1.1 — o fluxo oficial</span>
+    <div class="flow-row">
+      <div class="flow-box new">/grilling</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box new">/to-spec</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box new">/to-tickets</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box new">/implement</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-box new">/code-review</div>
+    </div>
+  </div>
+
+  <p>Repare no que <em>não</em> mudou: o grilling continua sendo a porta de entrada (com glossário e ADRs como documentos de apoio), a spec continua definindo o destino, e o trabalho continua fatiado verticalmente. O <code>/tdd</code> não sumiu — ele virou o material de referência que o <code>/implement</code> usa nos seams pré-acordados (detalhes na Lição 17).</p>
+
+  <div class="callout">
+    <div class="callout-title">Onde entra o /wayfinder</div>
+    <p>Para planos grandes demais para uma sessão de agente, a v1.1 adiciona uma etapa <em>antes</em> do fluxo: o <code>/wayfinder</code> constrói um mapa de decisões no issue tracker e só então o mapa vira spec pelo caminho normal. Ele substitui o <code>/grill-with-docs</code> em muitas situações — Lição 16.</p>
+  </div>
+
+  <!-- ─── RENAME 1 ─── -->
+  <h2>Renomeação 1 — <code>/to-prd</code> virou <code>/to-spec</code></h2>
+
+  <div class="rename-card">
+    <div class="rename-head">
+      <span class="rn-old">/to-prd</span>
+      <span class="rn-arrow">→</span>
+      <span class="rn-new">/to-spec</span>
+    </div>
+    <div class="rename-body">
+      <p><strong>O motivo:</strong> o documento que a skill gerava nunca foi de fato um PRD. Um <em>Product Requirements Document</em> descreve o produto — mas o template sempre permitiu (e incentivou) conteúdo não-produto: decisões de implementação, seams de teste, contratos de API. O que estava sendo produzido era uma <strong>especificação</strong> — um termo mais amplo, que pode ser técnico, não-técnico, ou uma mistura dos dois.</p>
+      <p>"Spec" agora é o termo unificado em <em>toda</em> a suíte de skills: a spec define o destino, os tickets ficam embaixo dela, o <code>/code-review</code> valida contra ela. Nas palavras do Matt: <em>"você ainda pode conhecer esse documento como PRD, mas spec é a linguagem unificada daqui em diante."</em></p>
+    </div>
+  </div>
+
+  <p><strong>O que mudou no conteúdo?</strong> Quase nada. O template (Problem Statement, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope) é o mesmo que a Lição 3 ensinou — a anatomia continua válida. A mudança é de <em>nome e de conceito</em>, não de estrutura.</p>
+
+  <!-- ─── RENAME 2 ─── -->
+  <h2>Renomeação 2 — <code>/to-plan</code> + <code>/to-issues</code> viraram <code>/to-tickets</code></h2>
+
+  <div class="rename-card">
+    <div class="rename-head">
+      <span class="rn-old">/to-plan</span>
+      <span style="color: var(--muted);">+</span>
+      <span class="rn-old">/to-issues</span>
+      <span class="rn-arrow">→</span>
+      <span class="rn-new">/to-tickets</span>
+    </div>
+    <div class="rename-body">
+      <p><strong>O motivo:</strong> duas skills viraram uma. O nome antigo era enviesado para GitHub e Linear, que usam "issues" como terminologia. Mas o conceito é mais geral: você tem uma <strong>spec</strong>, e embaixo dela tem <strong>tickets</strong> — a jornada para transformar a spec em realidade.</p>
+      <p>O mesmo artefato funciona de dois jeitos conforme o tracker configurado: <strong>arquivos locais</strong> (um arquivo por ticket, com as dependências escritas como texto) ou <strong>tracker real</strong> (as dependências viram links nativos de bloqueio, e múltiplos agentes trabalham a frontier em paralelo). Detalhes na Lição 15.</p>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">Por que renomear dói — e por que valeu</div>
+    <p>Matt reconhece que as renomeações são "provavelmente a mudança mais irritante" da release — todo processo documentado, todo hábito de time, precisa atualizar. Mas nomes errados cobram juros para sempre: <em>"essa clareza de nomenclatura me traz alegria depois de anos desejando que os nomes estivessem certos."</em> A lição de processo: renomear cedo custa menos do que conviver com um nome que mente.</p>
+  </div>
+
+  <!-- ─── MIGRATION ─── -->
+  <h2>Como Migrar</h2>
+
+  <p>Como a release inclui renomeações e fusões, o instalador <strong>não atualiza sozinho</strong> — ele não sabe que <code>/to-prd</code> "virou" <code>/to-spec</code>. A migração tem dois passos:</p>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="tdot" style="background:#ff5f57"></div>
+      <div class="tdot" style="background:#ffbd2e"></div>
+      <div class="tdot" style="background:#28ca41"></div>
+    </div>
+    <div class="terminal-body">
+      <span class="t-prompt">$</span> <span class="t-cmd">npx skills add mattpocock/skills</span><br>
+      <span class="t-output">✓ Escolha as skills que quer instalar (as novas aparecem na lista)</span><br><br>
+      <span class="t-warn">⚠ Depois: revise sua pasta de skills e remova as antigas manualmente</span><br>
+      <span class="t-output">  /to-prd, /to-issues e /to-plan não são removidas automaticamente —</span><br>
+      <span class="t-output">  deixá-las instaladas junto com as novas gera comportamento ambíguo.</span>
+    </div>
+  </div>
+
+  <p>A documentação pública das skills renomeadas está em <code>docs/engineering/to-spec.md</code> e <code>docs/engineering/to-tickets.md</code> no repositório. O checklist de migração completo — incluindo o que fazer com as <strong>nossas customizações</strong> (gate do <code>prd-reviewer</code>, prova de DDL, classificação HITL/AFK) — está na Lição 17.</p>
+
+  <!-- ─── FATE GAME ─── -->
+  <h2>Exercício: O Destino de Cada Skill</h2>
+
+  <p>Para cada skill da v1.0, diga o que aconteceu com ela na v1.1.</p>
+
+  <div class="fate-game">
+    <div class="fg-header">O que aconteceu com esta skill na v1.1?</div>
+    <div class="fg-body">
+      <div class="fg-progress" id="fg-progress">1 de 6</div>
+      <div class="fg-skill" id="fg-skill"></div>
+      <div class="fg-options" id="fg-options"></div>
+      <div class="fg-feedback" id="fg-feedback"></div>
+      <div class="fg-score" id="fg-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. Por que <code>/to-prd</code> foi renomeado para <code>/to-spec</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O template continua praticamente o mesmo — a mudança é conceitual, não estrutural.">
+          Porque o template do documento mudou completamente na v1.1
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Um PRD descreve o produto, mas o documento sempre incluiu conteúdo não-produto (decisões técnicas, seams). 'Spec' é o termo mais amplo e agora é a linguagem unificada de toda a suíte.">
+          O documento nunca foi estritamente um PRD — "spec" é mais amplo (técnico, não-técnico ou misto) e vira o termo unificado da suíte
+        </button>
+        <button class="option"
+          data-wrong="Não. A renomeação não tem relação com marca registrada — é sobre precisão conceitual.">
+          Questões de marca registrada impediram o uso do termo "PRD"
+        </button>
+        <button class="option"
+          data-wrong="Não. O /to-spec continua publicando no issue tracker, como antes.">
+          Porque o /to-spec agora salva em arquivo local em vez de publicar no tracker
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">2. Quais skills foram <em>fundidas</em> para criar o <code>/to-tickets</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O /to-prd foi renomeado para /to-spec — não participou da fusão.">
+          /to-prd e /to-issues
+        </button>
+        <button class="option"
+          data-wrong="Não. O /grill-me continua existindo como entrada para o /grilling.">
+          /grill-me e /to-plan
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! /to-plan e /to-issues viraram uma única skill. O nome 'tickets' é neutro em relação ao tracker: funciona com arquivos locais ou com GitHub/Linear.">
+          /to-plan e /to-issues
+        </button>
+        <button class="option"
+          data-wrong="Não. O /implement é uma skill separada — é a etapa seguinte do fluxo, não parte da fusão.">
+          /to-issues e /implement
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Qual é a ordem do fluxo oficial da v1.1?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! O fluxo agora tem cinco etapas nomeadas: Grilling → Spec → Tickets → Implement → Code Review. Implementação e revisão, antes implícitas, ganharam skills próprias.">
+          Grilling → Spec → Tickets → Implement → Code Review
+        </button>
+        <button class="option"
+          data-wrong="Não. O code review vem depois da implementação — ele revisa o trabalho feito, inclusive o refactor.">
+          Grilling → Spec → Code Review → Tickets → Implement
+        </button>
+        <button class="option"
+          data-wrong="Não. A spec vem antes dos tickets — os tickets são a jornada para realizar a spec.">
+          Grilling → Tickets → Spec → Implement → Code Review
+        </button>
+        <button class="option"
+          data-wrong="Não. O wayfinder é opcional e vem antes do fluxo, para planos grandes — não substitui o grilling dentro do fluxo.">
+          Wayfinder → Spec → Tickets → Implement → Code Review
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Ao migrar para a v1.1, por que não basta rodar <code>npx skills add mattpocock/skills</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O comando funciona normalmente — o problema está no que ele não faz.">
+          Porque o comando foi descontinuado na v1.1 em favor de instalação manual
+        </button>
+        <button class="option"
+          data-wrong="Não. As skills novas aparecem na lista do instalador normalmente.">
+          Porque as skills novas só estão disponíveis para assinantes do aihero.dev
+        </button>
+        <button class="option"
+          data-wrong="Não. Não há incompatibilidade de agente — a questão é a limpeza das skills antigas.">
+          Porque a v1.1 só funciona com agentes que suportam o novo formato de SKILL.md
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O instalador adiciona as novas, mas não sabe que /to-prd 'virou' /to-spec — as skills antigas ficam instaladas. É preciso revisar a pasta de skills e remover as que foram renomeadas ou fundidas.">
+          Porque o instalador não remove as skills renomeadas/fundidas — é preciso limpar as antigas manualmente
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://www.aihero.dev/skills/skills-changelog-v1-1-wayfinder-to-spec-to-tickets-grilling-improvements" target="_blank">Changelog v1.1 (aihero.dev)</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/pull/410" target="_blank">PR #410 — planning-skills unification</a>
+      ·
+      <a href="https://github.com/mattpocock/skills" target="_blank">mattpocock/skills</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0012-capstone-do-ticket-ao-merge.html">← Lição 12: Capstone (v1.0)</a>
+      · <a href="./0014-grilling-v11-fatos-decisoes-gate.html">Lição 14: Grilling v1.1 →</a>
+    </p>
+    <div class="teacher-nudge">
+      Quer ver o texto real das skills novas? As cópias baixadas do repositório estão em <code>reference/skills-v1.1/</code> — compare com as versões antigas instaladas na máquina.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Fate classifier ────────────────────────────────────────────────────
+const fates = [
+  {
+    skill: '/to-prd',
+    answer: 'Renomeada',
+    explanation: 'Renomeada para /to-spec. O documento é uma especificação — termo mais amplo que PRD — e "spec" virou a linguagem unificada da suíte.'
+  },
+  {
+    skill: '/to-issues',
+    answer: 'Fundida em outra',
+    explanation: 'Fundida com /to-plan para formar /to-tickets — um nome neutro em relação ao tracker (local ou GitHub/Linear).'
+  },
+  {
+    skill: '/wayfinder',
+    answer: 'Nova na v1.1',
+    explanation: 'Nova. Planeja trabalho maior que uma sessão de agente como um mapa de decisões no issue tracker (Lição 16).'
+  },
+  {
+    skill: '/tdd',
+    answer: 'Mesmo nome',
+    explanation: 'Continua com o mesmo nome — mas virou material de referência, e o refactor saiu do loop (Lição 17).'
+  },
+  {
+    skill: '/research',
+    answer: 'Nova na v1.1',
+    explanation: 'Nova. Dispara um agente em background para investigar uma questão contra fontes primárias sem quebrar seu fluxo.'
+  },
+  {
+    skill: '/grill-me',
+    answer: 'Mesmo nome',
+    explanation: 'Continua com o mesmo nome, delegando à skill central /grilling — que é onde as melhorias da v1.1 aconteceram (Lição 14).'
+  },
+];
+
+const fateOptions = ['Renomeada', 'Fundida em outra', 'Nova na v1.1', 'Mesmo nome'];
+let fg_i = 0, fg_correct = 0;
+
+function renderFate() {
+  if (fg_i >= fates.length) {
+    document.getElementById('fg-skill').textContent = '';
+    document.getElementById('fg-options').innerHTML = '';
+    document.getElementById('fg-progress').textContent = '';
+    const s = document.getElementById('fg-score');
+    s.style.display = 'block';
+    const pct = Math.round(fg_correct / fates.length * 100);
+    s.textContent = `${fg_correct}/${fates.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — você mapeou a v1.1.' : 'Revise as renomeações antes de seguir para a Lição 14.'}`;
+    return;
+  }
+  const f = fates[fg_i];
+  document.getElementById('fg-progress').textContent = `${fg_i + 1} de ${fates.length}`;
+  document.getElementById('fg-skill').textContent = f.skill;
+  document.getElementById('fg-feedback').textContent = '';
+
+  const opts = document.getElementById('fg-options');
+  opts.innerHTML = '';
+  fateOptions.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'fg-btn';
+    btn.textContent = opt;
+    btn.addEventListener('click', () => {
+      const isCorrect = opt === f.answer;
+      if (isCorrect) { btn.classList.add('correct'); fg_correct++; }
+      else {
+        btn.classList.add('wrong');
+        opts.querySelectorAll('.fg-btn').forEach(b => { if (b.textContent === f.answer) b.classList.add('reveal'); });
+      }
+      opts.querySelectorAll('.fg-btn').forEach(b => {
+        if (!b.classList.contains('correct') && !b.classList.contains('wrong') && !b.classList.contains('reveal'))
+          b.style.pointerEvents = 'none';
+      });
+      const fb = document.getElementById('fg-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + f.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { fg_i++; renderFate(); }, 2400);
+    });
+    opts.appendChild(btn);
+  });
+}
+
+renderFate();
+</script>
+</body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 16 — /wayfinder: O Mapa para Planos Grandes</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Map mock ─── */
+    .map-mock {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .map-titlebar {
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding: 0.7rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .map-dot { width: 12px; height: 12px; border-radius: 50%; background: #2ea44f; flex-shrink: 0; }
+    .map-label-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #ede9fe;
+      color: #6d28d9;
+      padding: 0.12rem 0.5rem;
+      border-radius: 12px;
+    }
+    .map-body { padding: 1.1rem 1.35rem; font-size: 0.87rem; line-height: 1.7; }
+    .map-section {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-top: 1rem;
+      margin-bottom: 0.3rem;
+    }
+    .map-section:first-child { margin-top: 0; }
+    .map-item { margin-left: 1.2rem; font-size: 0.84rem; line-height: 1.7; }
+    .map-item li { list-style: disc; margin-bottom: 0.15rem; }
+    .map-muted { color: var(--muted); font-style: italic; font-size: 0.8rem; }
+
+    /* ─── Ticket types ─── */
+    .tt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin: 1.5rem 0;
+    }
+    .tt-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .tt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    .tt-head.research  { background: #dbeafe; color: #1e40af; }
+    .tt-head.prototype { background: #fce7f3; color: #9d174d; }
+    .tt-head.grilling  { background: #fef3c7; color: #92400e; }
+    .tt-head.task      { background: #e5e7eb; color: #374151; }
+    .tt-mode {
+      font-size: 0.62rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 10px;
+      letter-spacing: 0.05em;
+    }
+    .tt-mode.afk  { background: #dcfce7; color: #166534; }
+    .tt-mode.hitl { background: #fee2e2; color: #991b1b; }
+    .tt-body { padding: 0.7rem 0.9rem; font-size: 0.83rem; line-height: 1.55; }
+
+    /* ─── Classifier game (shared style) ─── */
+    .classifier {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .cg-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .cg-body { padding: 1.25rem; }
+    .cg-progress {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.5rem;
+    }
+    .cg-item {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    .cg-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      justify-content: center;
+    }
+    .cg-chip {
+      padding: 0.4rem 1rem;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: white;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .cg-chip:hover { border-color: var(--accent); background: var(--accent-light); }
+    .cg-chip.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .cg-chip.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .cg-chip.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.55; }
+    .cg-feedback {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 2.2rem;
+    }
+    .cg-score {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ─── Support skills ─── */
+    .support-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .support-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+    .support-card h3 {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.95rem;
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+    }
+    .support-card ul { margin-left: 1.2rem; font-size: 0.86rem; line-height: 1.7; }
+
+    @media (max-width: 560px) {
+      .tt-grid, .support-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 16 · Capítulo v1.1</span>
+    <h1><code>/wayfinder</code>: O Mapa para Planos Grandes</h1>
+    <p class="lesson-subtitle">Quando o plano não cabe em uma sessão de agente — decisões viram tickets, o tracker vira mapa, e a névoa se dissipa um ticket por vez.</p>
+  </header>
+
+  <!-- ─── THE PROBLEM ─── -->
+  <h2>O Problema que o Wayfinder Resolve</h2>
+
+  <p>O <code>/grill-with-docs</code> funciona bem quando o plano cabe numa sessão. Mas há esforços grandes demais: você estoura a "zona esperta" do agente ou bate no limite da janela de contexto. Na v1.0, a saída era gerenciar isso na mão — <code>/handoff</code> entre sessões, ansiedade sobre o que se perdeu no caminho (a Lição 11 inteira existe por causa disso).</p>
+
+  <p>O <code>/wayfinder</code> é a resposta da v1.1, e Matt o descreve com uma imagem: <em>"uma ideia solta chegou — grande demais para uma sessão, envolta em névoa: o caminho daqui até o <strong>destino</strong> ainda não está visível."</em> Wayfinding é encontrar o caminho, não avançar às cegas na direção do destino.</p>
+
+  <div class="callout">
+    <div class="callout-title">A troca fundamental</div>
+    <p>Em vez de <em>uma sessão longa</em> com handoffs manuais, o wayfinder cria <strong>um mapa compartilhado no issue tracker</strong>, com decisões fatiadas do tamanho de uma sessão cada. Você fecha uma sessão e abre o próximo ticket — tudo está salvo no GitHub, colaborativo e compartilhável com o time. A gestão de contexto sai da sua cabeça e vai para o tracker.</p>
+  </div>
+
+  <p><strong>Planejar, não fazer:</strong> cada ticket do mapa resolve uma <em>decisão</em>, não executa uma fatia de build. O mapa está pronto quando não resta nada a decidir antes de alguém ir lá e fazer. A vontade de "já ir fazendo" costuma ser o sinal de que o mapa acabou — hora de virar spec.</p>
+
+  <!-- ─── THE MAP ─── -->
+  <h2>Anatomia do Mapa</h2>
+
+  <p>O mapa é <strong>uma única issue</strong> com o label <code>wayfinder:map</code> — o artefato canônico. Os tickets são issues-filhas dele. Regra de ouro: o mapa é um <strong>índice, não um armazém</strong> — cada decisão vive em exatamente um lugar (o ticket dela); o mapa só resume em uma linha e linka.</p>
+
+  <div class="map-mock">
+    <div class="map-titlebar">
+      <div class="map-dot"></div>
+      <span>Issue #60 · <strong>Mapa: módulo de conciliação bancária</strong></span>
+      <span class="map-label-tag">wayfinder:map</span>
+    </div>
+    <div class="map-body">
+      <div class="map-section">## Destination</div>
+      <div>Uma spec aprovada do módulo de conciliação, pronta para o /to-tickets.</div>
+
+      <div class="map-section">## Notes</div>
+      <div class="map-muted">Domínio: ver CONTEXT.md. Skills por sessão: /grilling, /domain-modeling.</div>
+
+      <div class="map-section">## Decisions so far</div>
+      <ul class="map-item">
+        <li><a>Fonte dos extratos: OFX via API do banco</a> — CSV manual rejeitado (erro humano)</li>
+        <li><a>Matching: tolerância de 1 centavo</a> — arredondamento do ERP documentado no ticket</li>
+      </ul>
+
+      <div class="map-section">## Not yet specified <span class="map-muted">(fog of war)</span></div>
+      <ul class="map-item">
+        <li class="map-muted">Algo sobre conciliação parcial de parcelas — depende da decisão de matching</li>
+      </ul>
+
+      <div class="map-section">## Out of scope</div>
+      <ul class="map-item">
+        <li class="map-muted">Conciliação de cartão de crédito — destino é só conta corrente</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>Detalhes que carregam o design:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Tickets dimensionados para uma sessão</strong> de agente (~100K tokens) — o corpo é só a pergunta;</li>
+    <li><strong>Claim por assignee:</strong> antes de qualquer trabalho, o ticket é atribuído — sessões concorrentes pulam o que está claimed;</li>
+    <li><strong>Bloqueio nativo do tracker:</strong> a frontier fica <em>visível na UI</em> — o humano vê o que está pegável sem abrir o mapa;</li>
+    <li><strong>Referência por nome, nunca por número:</strong> "uma parede de #42, #43, #44 é ilegível; nomes se leem de relance". O link viaja <em>dentro</em> do nome.</li>
+  </ul>
+
+  <!-- ─── TICKET TYPES ─── -->
+  <h2>Os 4 Tipos de Ticket — e o HITL/AFK das Decisões</h2>
+
+  <p>Cada ticket carrega um label <code>wayfinder:&lt;tipo&gt;</code>. Repare na evolução: na Lição 4, HITL/AFK classificava <em>fatias de implementação</em>; aqui a mesma distinção se aplica a <em>decisões de planejamento</em>. Um ticket HITL só se resolve na conversa ao vivo — um agente que responde as próprias perguntas quebrou o contrato (o self-grilling da Lição 14, agora como regra do mapa).</p>
+
+  <div class="tt-grid">
+    <div class="tt-card">
+      <div class="tt-head research">Research <span class="tt-mode afk">AFK</span></div>
+      <div class="tt-body">Ler documentação, APIs de terceiros, bases de conhecimento — trazer um <strong>fato</strong> do qual uma decisão depende. Resolvido por um <strong>subagente</strong> <code>/research</code>. Use quando o conhecimento está fora do diretório de trabalho.</div>
+    </div>
+    <div class="tt-card">
+      <div class="tt-head prototype">Prototype <span class="tt-mode hitl">HITL</span></div>
+      <div class="tt-body">Elevar a fidelidade da discussão com um artefato barato e concreto para reagir — outline, stub, código de UI/lógica via <code>/prototype</code>. Use quando <em>"como deve parecer?"</em> ou <em>"como deve se comportar?"</em> é a pergunta-chave.</div>
+    </div>
+    <div class="tt-card">
+      <div class="tt-head grilling">Grilling <span class="tt-mode hitl">HITL</span></div>
+      <div class="tt-body">Conversa via <code>/grilling</code> + <code>/domain-modeling</code>, uma pergunta por vez. <strong>O caso padrão</strong> — quando em dúvida sobre o tipo, é grilling.</div>
+    </div>
+    <div class="tt-card">
+      <div class="tt-head task">Task <span class="tt-mode afk">HITL ou AFK</span></div>
+      <div class="tt-body">Trabalho manual que precisa acontecer <em>antes que uma decisão possa ser tomada</em>: criar conta num serviço para julgar a API, provisionar acesso, mover dados para ver a forma deles. O único tipo que <em>faz</em> em vez de decidir — e ganha o lugar por desbloquear uma decisão.</div>
+    </div>
+  </div>
+
+  <!-- ─── FOG OF WAR ─── -->
+  <h2>Fog of War e Out of Scope</h2>
+
+  <p>O mapa é <strong>deliberadamente incompleto</strong>: não se mapeia o que ainda não se enxerga. Além dos tickets vivos está o <em>fog of war</em> — decisões que você percebe que virão, mas que ainda não consegue formular, porque dependem de perguntas abertas. Elas ficam anotadas na seção <strong>Not yet specified</strong>, e "graduam" para tickets à medida que a frontier avança.</p>
+
+  <div class="callout">
+    <div class="callout-title">O teste: fog ou ticket?</div>
+    <p>A pergunta certa é: <strong>você consegue enunciar a questão com precisão agora?</strong> — <em>não</em> "você consegue respondê-la agora". Pergunta nítida = ticket (mesmo que bloqueado). Pergunta que você não consegue formular = fog. E não pré-fatie a névoa: um trecho de fog pode virar vários tickets, ou nenhum, quando a frontier chegar lá.</p>
+  </div>
+
+  <p>Já o <strong>Out of scope</strong> é outra categoria: o destino fixa o escopo, e trabalho <em>além</em> do destino não é névoa — é fora do mapa. Nunca gradua; só volta se o destino for redesenhado, e aí como um esforço novo. Se um ticket existente se revela além do destino, ele é <strong>fechado</strong> e ganha uma linha no Out of scope com o motivo.</p>
+
+  <!-- ─── TWO MODES ─── -->
+  <h2>Os Dois Modos de Invocação</h2>
+
+  <h3>1. Chart the map — traçar o mapa</h3>
+  <p>Você invoca com a ideia solta. A sessão: <strong>(1)</strong> nomeia o destino via grilling + domain-modeling (o destino fixa o escopo, então vem primeiro); <strong>(2)</strong> grilha de novo, agora <em>breadth-first</em> — varrendo o espaço inteiro em vez de aprofundar um fio — para revelar as decisões abertas; <strong>(3)</strong> cria o mapa; <strong>(4)</strong> cria os tickets especificáveis e liga as blocking edges numa segunda passada; <strong>(5)</strong> dispara os subagentes <code>/research</code> em paralelo; <strong>(6)</strong> para. Traçar o mapa é o trabalho de uma sessão — ela não resolve nada.</p>
+
+  <div class="callout warning">
+    <div class="callout-title">Se não surgir névoa, não precisa de mapa</div>
+    <p>Se o grilling breadth-first mostrar que o caminho já está claro — a jornada inteira cabe numa sessão — o wayfinder manda <strong>parar</strong> e perguntar ao usuário como prosseguir. Mapa para plano pequeno é burocracia, o mesmo princípio do filtro de complexidade da Lição 9.</p>
+  </div>
+
+  <h3>2. Work through the map — trabalhar o mapa</h3>
+  <p>Você invoca com o mapa (URL ou número). A sessão carrega o mapa (visão de baixa resolução), escolhe o primeiro ticket da frontier (ou o que você indicou), <strong>faz o claim</strong>, resolve — dando zoom nos tickets relacionados sob demanda — e registra: comentário de resolução, fecha a issue, adiciona a linha em Decisions-so-far. Depois cria os tickets recém-revelados e gradua a névoa que a resposta tornou especificável.</p>
+
+  <p><strong>Regra dura: nunca resolva mais de um ticket por sessão</strong> — exceto tickets de research. É o dimensionamento pela zona esperta: cada decisão ganha uma sessão fresca, e o mapa é quem carrega o contexto entre elas.</p>
+
+  <p><strong>Ao final:</strong> com todos os tickets fechados, o mapa contém tudo — com os tickets originais como fontes primárias. Daí você o transforma em spec pelo caminho normal (<code>/to-spec</code> → <code>/to-tickets</code> → <code>/implement</code>).</p>
+
+  <!-- ─── SUPPORT SKILLS ─── -->
+  <h2>As Skills de Apoio: /research e /prototype</h2>
+
+  <div class="support-grid">
+    <div class="support-card">
+      <h3>/research</h3>
+      <ul>
+        <li>Dispara um <strong>agente em background</strong> — você continua trabalhando enquanto ele lê</li>
+        <li>Investiga contra <strong>fontes primárias</strong> (docs oficiais, código-fonte, specs) — nunca resumos de terceiros; segue cada afirmação até a fonte que a possui</li>
+        <li>Escreve os achados num arquivo Markdown, <strong>citando a fonte de cada afirmação</strong></li>
+        <li>Salva onde o repo já guarda notas do tipo, seguindo a convenção existente</li>
+      </ul>
+    </div>
+    <div class="support-card" style="border-color: var(--accent); background: var(--accent-light);">
+      <h3>/prototype</h3>
+      <ul>
+        <li><strong>Dois ramos:</strong> lógica (app de terminal que exercita a máquina de estados) ou UI (variações radicalmente diferentes numa rota, trocáveis por URL)</li>
+        <li>Agora é <strong>model-invoked</strong> — o próprio wayfinder pode chamá-lo</li>
+        <li>Descartável desde o dia 1, um comando para rodar, sem persistência, sem polish</li>
+        <li>Ao final: a decisão validada vai para o código real; o protótipo é commitado num <strong>branch descartável</strong> como fonte primária, com um ponteiro na issue</li>
+      </ul>
+    </div>
+  </div>
+
+  <p>Matt recomenda o wayfinder <strong>para qualquer trabalho de front-end</strong>: "como deve parecer" e "como deve se comportar" são perguntas de protótipo, e prototipar antes da spec eleva a fidelidade da discussão inteira.</p>
+
+  <!-- ─── GAME ─── -->
+  <h2>Exercício: Classifique os Tickets do Mapa</h2>
+
+  <p>Durante o charting do mapa de conciliação bancária, cada item abaixo vira um ticket. Qual é o tipo?</p>
+
+  <div class="classifier">
+    <div class="cg-header">Classificador — Research, Prototype, Grilling ou Task?</div>
+    <div class="cg-body">
+      <div class="cg-progress" id="cg-progress">1 de 6</div>
+      <div class="cg-item" id="cg-item"></div>
+      <div class="cg-chips" id="cg-chips"></div>
+      <div class="cg-feedback" id="cg-feedback"></div>
+      <div class="cg-score" id="cg-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">1. Quando usar <code>/wayfinder</code> em vez de <code>/grill-with-docs</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O wayfinder é para planejamento — bugs seguem o /diagnosing-bugs da Lição 10.">
+          Sempre que houver um bug complexo com causa desconhecida
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O critério é o tamanho do plano: se ele estoura a zona esperta ou a janela de contexto de uma sessão, o wayfinder divide o planejamento em tickets de decisão no tracker — sem handoffs manuais.">
+          Quando o planejamento é grande demais para caber em uma sessão de agente
+        </button>
+        <button class="option"
+          data-wrong="Não. O wayfinder é para planejar, não para executar — a execução continua com /to-tickets + /implement.">
+          Quando há mais de cinco tickets de implementação para executar
+        </button>
+        <button class="option"
+          data-wrong="Não. O wayfinder usa o tracker existente do projeto, configurado pelo setup — não exige GitHub.">
+          Apenas em projetos que usam GitHub — em outros trackers o grill-with-docs continua obrigatório
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">2. "O mapa é um índice, não um armazém." O que isso significa na prática?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O mapa lista as decisões fechadas (Decisions so far) — o que ele não faz é repetir o conteúdo delas.">
+          O mapa não deve listar nenhuma decisão — apenas os tickets abertos
+        </button>
+        <button class="option"
+          data-wrong="Não. O mapa é uma issue no tracker, não um arquivo local — é isso que o torna colaborativo.">
+          O mapa é um arquivo local de índice que aponta para as issues do tracker
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Cada decisão vive em exatamente um lugar — o ticket dela. O mapa só resume em uma linha (o gist) e linka. Quem precisa do detalhe dá zoom no ticket; o mapa se mantém legível como visão de baixa resolução.">
+          Cada decisão vive no ticket dela; o mapa só resume em uma linha e linka — nunca reescreve o conteúdo
+        </button>
+        <button class="option"
+          data-wrong="Não. Os tickets abertos não são listados no corpo do mapa — são encontrados por query como issues-filhas abertas.">
+          O mapa lista todos os tickets abertos com corpo completo, para evitar navegação
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Qual é o teste para decidir entre criar um ticket e deixar algo no fog (Not yet specified)?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! Ticket quando a pergunta já está nítida — mesmo bloqueada, mesmo sem resposta. Fog quando você ainda não consegue formulá-la com precisão. O teste é sobre enunciar, não sobre responder.">
+          Conseguir enunciar a pergunta com precisão agora — não conseguir respondê-la
+        </button>
+        <button class="option"
+          data-wrong="Não. Tickets bloqueados existem normalmente — bloqueio não manda nada para o fog.">
+          Se o item depende de outro ticket, vai para o fog até o bloqueador fechar
+        </button>
+        <button class="option"
+          data-wrong="Não. Urgência não entra no teste — uma pergunta nítida e pouco urgente ainda é ticket.">
+          Itens urgentes viram tickets; itens que podem esperar ficam no fog
+        </button>
+        <button class="option"
+          data-wrong="Não. Isso descreve o Out of scope — o fog é o que está em escopo mas ainda não é nítido o suficiente.">
+          Itens além do destino vão para o fog; itens dentro do escopo viram tickets
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Por que a regra "nunca resolva mais de um ticket por sessão" (exceto research)?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Custo não é o motivo — o motivo é a qualidade da decisão dentro da zona esperta do agente.">
+          Para reduzir o custo de tokens de cada sessão de planejamento
+        </button>
+        <button class="option"
+          data-wrong="Não. O claim por assignee já resolve a concorrência — a regra de um ticket é sobre contexto.">
+          Para evitar que duas sessões façam claim do mesmo ticket
+        </button>
+        <button class="option"
+          data-wrong="Não. O tracker aceita quantas resoluções vierem — o limite é do lado do agente, não do tracker.">
+          Porque o tracker limita o número de issues fechadas por sessão
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Cada ticket foi dimensionado para o tamanho de uma sessão. Resolver um segundo na mesma sessão significa decidir com o contexto já carregado do primeiro — fora da zona esperta. O mapa existe justamente para que cada decisão ganhe uma sessão fresca. Research é exceção porque roda em subagentes paralelos.">
+          Cada ticket foi dimensionado para uma sessão fresca — resolver dois degrada a segunda decisão; o mapa carrega o contexto entre sessões
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md" target="_blank">wayfinder/SKILL.md</a>
+      ·
+      <a href="https://www.aihero.dev/skills-wayfinder" target="_blank">aihero.dev — The /wayfinder Skill</a>
+      · cópias locais: <a href="../reference/skills-v1.1/wayfinder.md" target="_blank">wayfinder</a>, <a href="../reference/skills-v1.1/research.md" target="_blank">research</a>, <a href="../reference/skills-v1.1/prototype.md" target="_blank">prototype</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0015-to-tickets-frontier-expand-contract.html">← Lição 15: /to-tickets</a>
+      · <a href="./0017-tdd-code-review-v11-migracao.html">Lição 17: TDD, Code Review e Migração →</a>
+    </p>
+    <div class="teacher-nudge">
+      Tem um projeto grande engavetado porque "não dava para planejar de uma vez"? Descreva a ideia solta ao agente e peça um chart-the-map simulado — destino, tickets e fog of war.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Ticket type classifier ─────────────────────────────────────────────
+const cgItems = [
+  {
+    text: 'Descobrir se a API do banco expõe extratos OFX com paginação — a documentação oficial está em developers.banco.com.br.',
+    correct: 'Research',
+    explanation: 'Research (AFK): um fato fora do diretório de trabalho, resolvido por subagente contra fontes primárias. Nenhuma decisão humana envolvida.'
+  },
+  {
+    text: 'Decidir se a conciliação parcial de parcelas entra no MVP ou fica para o próximo ciclo.',
+    correct: 'Grilling',
+    explanation: 'Grilling (HITL): decisão de escopo — pertence ao humano, resolvida em conversa uma pergunta por vez. O caso padrão.'
+  },
+  {
+    text: '"Como a tela de conciliação deve apresentar os lançamentos não conciliados?" — ninguém consegue visualizar sem ver.',
+    correct: 'Prototype',
+    explanation: 'Prototype (HITL): "como deve parecer?" é a pergunta-chave — variações de UI baratas elevam a fidelidade da discussão.'
+  },
+  {
+    text: 'Criar a conta de sandbox no gateway do banco e provisionar as credenciais da API para o time.',
+    correct: 'Task',
+    explanation: 'Task: trabalho manual que desbloqueia uma decisão (avaliar a API exige acesso). Nada a decidir, pesquisar ou prototipar — mas a discussão trava sem isso.'
+  },
+  {
+    text: '"O matching por valor+data cobre os casos reais ou gera falsos positivos demais?" — dá para testar a lógica com 50 lançamentos de exemplo.',
+    correct: 'Prototype',
+    explanation: 'Prototype (HITL): "como deve se comportar?" — um protótipo de lógica (app de terminal) empurra a máquina de estados pelos casos difíceis de raciocinar no papel.'
+  },
+  {
+    text: 'Escolher entre tolerância fixa de 1 centavo ou tolerância percentual no matching de valores.',
+    correct: 'Grilling',
+    explanation: 'Grilling (HITL): trade-off de negócio com alternativas claras — o agente recomenda, o humano decide.'
+  },
+];
+
+const cgTypes = ['Research', 'Prototype', 'Grilling', 'Task'];
+let cg_i = 0, cg_correct = 0;
+
+function renderCg() {
+  if (cg_i >= cgItems.length) {
+    document.getElementById('cg-item').textContent = '';
+    document.getElementById('cg-chips').innerHTML = '';
+    document.getElementById('cg-progress').textContent = '';
+    const s = document.getElementById('cg-score');
+    s.style.display = 'block';
+    const pct = Math.round(cg_correct / cgItems.length * 100);
+    s.textContent = `${cg_correct}/${cgItems.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — você sabe tipar os tickets do mapa.' : 'Revise os 4 tipos: fato fora do repo = research; parecer/comportar = prototype; decisão = grilling; destravar = task.'}`;
+    return;
+  }
+  const item = cgItems[cg_i];
+  document.getElementById('cg-progress').textContent = `${cg_i + 1} de ${cgItems.length}`;
+  document.getElementById('cg-item').textContent = item.text;
+  document.getElementById('cg-feedback').textContent = '';
+
+  const chips = document.getElementById('cg-chips');
+  chips.innerHTML = '';
+  cgTypes.forEach(type => {
+    const c = document.createElement('div');
+    c.className = 'cg-chip';
+    c.textContent = type;
+    c.addEventListener('click', () => {
+      const isCorrect = type === item.correct;
+      if (isCorrect) { c.classList.add('correct'); cg_correct++; }
+      else {
+        c.classList.add('wrong');
+        chips.querySelectorAll('.cg-chip').forEach(ch => { if (ch.textContent === item.correct) ch.classList.add('reveal'); });
+      }
+      chips.querySelectorAll('.cg-chip').forEach(ch => {
+        if (!ch.classList.contains('correct') && !ch.classList.contains('wrong') && !ch.classList.contains('reveal'))
+          ch.style.pointerEvents = 'none';
+      });
+      const fb = document.getElementById('cg-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + item.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { cg_i++; renderCg(); }, 2400);
+    });
+    chips.appendChild(c);
+  });
+}
+
+renderCg();
+</script>
+</body>
+</html>
