@@ -68,7 +68,7 @@
 
   <div class="callout warning">
     <div class="callout-title">Estado de partida</div>
-    <p>A migração v1.1 <strong>ainda não foi executada</strong> aqui (ver Lição 17). Então este é o delta v1.0 → v1.3 combinado. Nada abaixo foi rodado: é um plano para você aprovar. Os nomes das skills instaladas vêm de <code>~/.claude/skills</code>.</p>
+    <p>A migração v1.1 <strong>ainda não foi executada</strong> aqui (ver Lição 17). Então este é o delta v1.0 → v1.3.2 combinado: dá para ir direto à versão mais nova. Nada abaixo foi rodado: é um plano para você aprovar. Os nomes das skills instaladas vêm de <code>~/.claude/skills</code>.</p>
   </div>
 
   <table class="mig-table">
@@ -101,8 +101,13 @@
       </tr>
       <tr>
         <td><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> em cada projeto</td>
-        <td><code>git mv</code> para <code>GLOSSARY.md</code> / <code>GLOSSARY-MAP.md</code>; também atualizar referências em <code>CLAUDE.md</code> e docs</td>
+        <td><code>git mv</code> para <code>GLOSSARY.md</code> / <code>GLOSSARY-MAP.md</code> (desde a v1.3.2, o <code>/setup-matt-pocock-skills</code> se oferece para fazer isso); também atualizar referências em <code>CLAUDE.md</code> e docs</td>
         <td class="mig-action port">Renomear</td>
+      </tr>
+      <tr>
+        <td><code>docs/agents/</code> em cada projeto (<code>issue-tracker.md</code>, <code>triage-labels.md</code>)</td>
+        <td>Rodar <code>/setup-matt-pocock-skills</code> <strong>de novo</strong> depois de instalar a v1.3.2: atualizar as skills não atualiza esses arquivos. O setup também cria as labels de triagem que faltam e confere se há um remoto acessível. Se você editou esses arquivos à mão, revise o diff</td>
+        <td class="mig-action port">Refazer</td>
       </tr>
       <tr>
         <td>Nossas customizações: gate <code>prd-reviewer</code>, prova de DDL, HITL/AFK por fatia, 1 PR por fatia, modo AFK do <code>/tdd</code>, <code>/implement</code> local</td>
