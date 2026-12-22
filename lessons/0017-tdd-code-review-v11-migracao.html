@@ -244,6 +244,11 @@
     <li><strong>Teste tautológico</strong> — anti-padrão agora formalizado: a asserção que recomputa o valor esperado do mesmo jeito que o código (<code>expect(add(a, b)).toBe(a + b)</code>) passa <em>por construção</em> e nunca pode discordar do código. O valor esperado precisa vir de uma fonte independente: um literal conhecido, um exemplo trabalhado, a spec.</li>
   </ul>
 
+  <div class="callout">
+    <div class="callout-title">Atualização v1.3.2</div>
+    <p>Ao propor os seams, o <code>/tdd</code> agora acompanha cada um de uma linha dizendo <strong>o que ele pega e o que deixa passar</strong>. A escolha deixa de ser um palpite. Fonte: <a href="https://github.com/mattpocock/skills/pull/1192" target="_blank">PR #1192</a>.</p>
+  </div>
+
   <!-- ─── CODE REVIEW ─── -->
   <h2>O /code-review e os Smells de Fowler</h2>
 
@@ -255,6 +260,11 @@
   </ul>
 
   <p>Os dois relatórios <strong>nunca são mesclados nem re-ranqueados</strong> — código pode passar num eixo e falhar no outro (perfeito nos padrões, mas implementou a coisa errada; ou exatamente o que a issue pediu, quebrando as convenções). Separar impede que um eixo mascare o outro.</p>
+
+  <div class="callout">
+    <div class="callout-title">Atualização v1.3.2</div>
+    <p>O <code>/code-review</code> agora <strong>procura no repo</strong> todos os arquivos que documentam padrões e sempre inclui <code>CODING_STANDARDS.md</code> e <code>CONTRIBUTING.md</code>, se existirem. Os dois subagentes rodam em primeiro plano, e a skill usa os relatórios que eles devolvem. Fonte: <a href="https://github.com/mattpocock/skills/pull/1208" target="_blank">PR #1208</a>.</p>
+  </div>
 
   <h3>A novidade: o baseline de smells</h3>
 

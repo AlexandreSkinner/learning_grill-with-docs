@@ -80,6 +80,11 @@
 
   <p>Dois detalhes de design, ambos do <code>SKILL.md</code>: a comunicação com subagentes é <strong>esparsa</strong> e feita por <em>context pointers</em> (spec, ticket, notas, commits anteriores) em vez de resumos colados; e o PR <strong>não é o objetivo</strong> — o objetivo é a integration branch. Um draft PR só abre se o tracker fecha trabalho via PR (ou se você pedir), e só depois do primeiro merge, porque uma branch sem commits à frente da main não abre PR.</p>
 
+  <div class="callout">
+    <div class="callout-title">Atualização v1.3.2</div>
+    <p>O <code>SKILL.md</code> agora exige que todo subagente comece com uma <strong>janela de contexto limpa</strong>. Alguns harnesses (o Codex, por exemplo) copiam a conversa atual por padrão, e isso anula a vantagem de usar um subagente. Já o <code>/implement</code>, ao receber a referência de um ticket, busca-o no tracker e diz o título antes de começar; se a referência for ambígua, pergunta. Fonte: <a href="https://github.com/mattpocock/skills/pull/1341" target="_blank">PR #1341</a>, <a href="https://github.com/mattpocock/skills/pull/1196" target="_blank">PR #1196</a>.</p>
+  </div>
+
   <h2>Implicações — e onde dói</h2>
 
   <p>A documentação da skill é franca sobre os limites. Os que mais importam para o time:</p>

@@ -293,6 +293,11 @@
     <p>Se o grilling breadth-first mostrar que o caminho já está claro — a jornada inteira cabe numa sessão — o wayfinder manda <strong>parar</strong> e perguntar ao usuário como prosseguir. Mapa para plano pequeno é burocracia, o mesmo princípio do filtro de complexidade da Lição 9.</p>
   </div>
 
+  <div class="callout">
+    <div class="callout-title">Atualização v1.3.2</div>
+    <p>Quatro ajustes: (1) mapa e tickets só levam labels <code>wayfinder:</code>, nunca <code>ready-for-agent</code>, porque são decisões e não implementação; (2) referências entre tickets só são escritas com o número real da issue; (3) a branch <code>research/&lt;nome&gt;</code> é enviada ao remoto, mas <strong>não abre PR</strong>, pois nunca entra na main; (4) cada ticket é resolvido conforme o tipo que o label indica. Fonte: <a href="https://github.com/mattpocock/skills/pull/1181" target="_blank">PR #1181</a>.</p>
+  </div>
+
   <h3>2. Work through the map — trabalhar o mapa</h3>
   <p>Você invoca com o mapa (URL ou número). A sessão carrega o mapa (visão de baixa resolução), escolhe o primeiro ticket da frontier (ou o que você indicou), <strong>faz o claim</strong>, resolve — dando zoom nos tickets relacionados sob demanda — e registra: comentário de resolução, fecha a issue, adiciona a linha em Decisions-so-far. Depois cria os tickets recém-revelados e gradua a névoa que a resposta tornou especificável.</p>
 

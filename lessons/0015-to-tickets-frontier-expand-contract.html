@@ -227,6 +227,11 @@
     <p>A Lição 4 ensinou "issues em ordem de dependência — pegue a próxima disponível". A v1.1 dá nome a isso: a <strong>frontier</strong> é o conjunto de tickets cujos bloqueadores já fecharam. Numa cadeia linear, a frontier é simplesmente o próximo de cima para baixo; num grafo largo, é o que permite paralelismo real entre devs e agentes. A instrução final da skill: <em>"trabalhe a frontier um ticket por vez com o <code>/implement</code>, limpando o contexto entre tickets."</em></p>
   </div>
 
+  <div class="callout">
+    <div class="callout-title">Atualização v1.3.2</div>
+    <p>Quando os tickets nascem de uma issue existente, cada um vira <strong>sub-issue</strong> dela. E, se o bloqueio já foi registrado como link nativo, a seção <code>## Blocked by</code> sai do corpo do ticket. Para o tracker conhecer o comando, rode <code>/setup-matt-pocock-skills</code> de novo no projeto. Fonte: <a href="https://github.com/mattpocock/skills/pull/1188" target="_blank">PR #1188</a>.</p>
+  </div>
+
   <!-- ─── SIZE RULE ─── -->
   <h2>A Regra de Tamanho: Uma Janela de Contexto</h2>
 

@@ -66,7 +66,7 @@
     <tbody>
       <tr>
         <td><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> → <strong><code>GLOSSARY.md</code> / <code>GLOSSARY-MAP.md</code></strong> (v1.3.0)</td>
-        <td>As skills <em>só procuram o nome novo</em>. Quem não renomear perde o glossário silenciosamente. Motivo, segundo o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">changelog oficial</a>: <code>CONTEXT.md</code> era "vago demais" e não levava o agente a carregar o arquivo nos momentos certos. No vídeo, Matt explica que o nome vinha do "bounded context" do DDD (Eric Evans), que ele abandonou como vocabulário; o arquivo foi encolhendo até ser <em>só um glossário</em>. <strong>Não há outra mudança de comportamento</strong>: é só o nome do arquivo, mas muitas skills dependem de achar o <code>GLOSSARY.md</code> para falar a linguagem do domínio. Resposta oficial: <code>git mv CONTEXT.md GLOSSARY.md</code> e <code>git mv CONTEXT-MAP.md GLOSSARY-MAP.md</code>. A <a href="./0007-setup-e-context-md.html">Lição 7</a> ensina o nome antigo — de propósito, como registro histórico.</td>
+        <td>As skills <em>só procuram o nome novo</em>. Quem não renomear perde o glossário silenciosamente. Motivo, segundo o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">changelog oficial</a>: <code>CONTEXT.md</code> era "vago demais" e não levava o agente a carregar o arquivo nos momentos certos. No vídeo, Matt explica que o nome vinha do "bounded context" do DDD (Eric Evans), que ele abandonou como vocabulário; o arquivo foi encolhendo até ser <em>só um glossário</em>. <strong>Não há outra mudança de comportamento</strong>: é só o nome do arquivo, mas muitas skills dependem de achar o <code>GLOSSARY.md</code> para falar a linguagem do domínio. Resposta oficial: <code>git mv CONTEXT.md GLOSSARY.md</code> e <code>git mv CONTEXT-MAP.md GLOSSARY-MAP.md</code>. Desde a <strong>v1.3.2</strong>, o <code>/setup-matt-pocock-skills</code> detecta o nome antigo e <em>se oferece</em> para renomear; as outras skills continuam sem procurá-lo. A <a href="./0007-setup-e-context-md.html">Lição 7</a> ensina o nome antigo — de propósito, como registro histórico.</td>
       </tr>
       <tr>
         <td><code>/resolving-merge-conflicts</code> <strong>removida</strong>, sem substituta</td>
@@ -108,6 +108,23 @@
     <p>Quatro fontes concordam entre si: o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">artigo de changelog</a>, o <a href="https://www.youtube.com/watch?v=BsJGo1wFTvQ" target="_blank">vídeo</a> de 14 minutos, o <code>CHANGELOG.md</code> do repositório e os <code>SKILL.md</code>/docs (cópias locais em <a href="../reference/skills-v1.3/">reference/skills-v1.3/</a>). Do vídeo usei a <a href="../reference/skills-v1.3/video-transcricao-auto.txt">transcrição automática</a> do YouTube, sem revisão, então só o que o texto sustenta está nas lições; imagens e demonstrações na tela ficaram de fora.</p>
   </div>
 
+  <h2 id="v132">O que a v1.3.2 mudou</h2>
+
+  <p>A <a href="https://github.com/mattpocock/skills/releases/tag/v1.3.2" target="_blank">v1.3.2</a> (29/10/2026) só traz correções: o fluxo e os nomes das skills são os mesmos. As que afetam este curso estão anotadas em cada lição:</p>
+
+  <table class="mig-table">
+    <thead><tr><th>Skill</th><th>Mudança</th><th>Lição</th></tr></thead>
+    <tbody>
+      <tr><td><code>grilling</code></td><td>"Sim" sempre aceita a resposta recomendada</td><td><a href="./0014-grilling-v11-fatos-decisoes-gate.html">14</a></td></tr>
+      <tr><td><code>/to-tickets</code></td><td>Tickets viram sub-issues da issue de origem</td><td><a href="./0015-to-tickets-frontier-expand-contract.html">15</a></td></tr>
+      <tr><td><code>/wayfinder</code></td><td>Sem <code>ready-for-agent</code>; research não abre PR</td><td><a href="./0016-wayfinder-mapa-planos-grandes.html">16</a></td></tr>
+      <tr><td><code>/tdd</code>, <code>/code-review</code></td><td>Nota por seam; busca dos arquivos de padrões</td><td><a href="./0017-tdd-code-review-v11-migracao.html">17</a></td></tr>
+      <tr><td><code>/implement-spec</code>, <code>/implement</code></td><td>Subagentes com contexto limpo; título do ticket confirmado</td><td><a href="./0019-implement-spec-grafo-de-tarefas.html">19</a></td></tr>
+      <tr><td><code>/setup-matt-pocock-skills</code></td><td>Renomeia o glossário e cria labels que faltam; precisa ser rodado de novo</td><td><a href="./0021-retro-e-migracao-v13.html#migracao">21</a></td></tr>
+      <tr><td><code>/diagnosing-bugs</code>, <code>/handoff</code></td><td>Prova de que a mutação entrou; pasta temporária explícita</td><td><a href="./0010-diagnose-debugging-estruturado.html">10</a>, <a href="./0011-handoff-contexto-entre-sessoes.html">11</a></td></tr>
+    </tbody>
+  </table>
+
   <h2>Por que isso importa para o time</h2>
 
   <p>A v1.1 mudou <em>como planejar</em>. A v1.3 muda <em>quem faz o trabalho de coordenar</em>: antes, <strong>você</strong> era o despachante (uma sessão por ticket, limpando contexto entre elas); agora um orquestrador faz isso. O preço, dito na própria documentação: você deixa de ler o trabalho de cada ticket conforme ele chega e passa a revisar a integration branch no fim. Por isso o <code>/pr</code> existe — sem um resumo que se lê em segundos, o gargalo se move para o revisor humano — e por isso o <code>/retro</code> existe — para que o erro de um run não se repita no próximo.</p>
@@ -122,7 +139,7 @@
         <button class="option" data-wrong="Não. Não há erro: as skills simplesmente não procuram mais o nome antigo.">As skills mostram um erro claro e param antes de começar</button>
         <button class="option" data-wrong="Não. Não existe fallback para o nome antigo.">As skills leem os dois nomes e juntam o conteúdo dos dois</button>
         <button class="option" data-explanation="✓ Correto! A busca passou a ser só por GLOSSARY.md. Sem o git mv, o glossário fica invisível para as skills e ninguém é avisado.">As skills ignoram o arquivo e seguem sem o seu glossário</button>
-        <button class="option" data-wrong="Não. Nada é renomeado automaticamente — a instrução oficial é fazer o git mv à mão.">O instalador renomeia o arquivo sozinho na próxima atualização</button>
+        <button class="option" data-wrong="Não. Atualizar as skills não renomeia nada. Faça o git mv ou, desde a v1.3.2, rode o /setup-matt-pocock-skills e aceite a oferta de renomear.">O instalador renomeia o arquivo sozinho na próxima atualização</button>
       </div>
       <div class="feedback"></div>
     </div>
@@ -155,7 +172,7 @@
     <p>
       <strong>Fontes primárias:</strong>
       <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">Changelog v1.3 (aihero.dev)</a>
-      · <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank">CHANGELOG.md (v1.1 → v1.3.1)</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank">CHANGELOG.md (v1.1 → v1.3.2)</a>
       · <a href="https://github.com/mattpocock/skills" target="_blank">mattpocock/skills</a>
       · cópias locais em <a href="../reference/skills-v1.3/">reference/skills-v1.3/</a>
     </p>
