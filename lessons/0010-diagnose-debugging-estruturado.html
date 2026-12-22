@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lição 10 — /diagnose: Debugging Estruturado</title>
+  <title>Lição 10 — /diagnosing-bugs: Debugging Estruturado</title>
   <link rel="stylesheet" href="../assets/style.css">
   <style>
     /* ─── Phase strip ─── */
@@ -204,12 +204,12 @@
 
   <header class="lesson-header">
     <span class="lesson-number">Lição 10 · Debug</span>
-    <h1><code>/diagnose</code>: Debugging Estruturado</h1>
+    <h1><code>/diagnosing-bugs</code>: Debugging Estruturado</h1>
     <p class="lesson-subtitle">O loop de 6 fases que impede o agente — e você — de pular direto para uma hipótese antes de ter evidência.</p>
   </header>
 
   <!-- ─── THE CORE MISTAKE ─── -->
-  <h2>O Erro que o /diagnose Previne</h2>
+  <h2>O Erro que o /diagnosing-bugs Previne</h2>
 
   <p>Sem processo, o debugging com AI segue um padrão destrutivo: você descreve o bug, o agente lê o código por 30 segundos e propõe uma mudança. Às vezes acerta. Na maioria das vezes, você passa 2 horas aplicando "fixes" que não resolvem nada porque ninguém confirmou a causa.</p>
 
@@ -219,7 +219,7 @@
     <p style="margin-top: 0.5rem; font-size: 0.83rem; color: var(--muted);">— SKILL.md do diagnosing-bugs</p>
   </div>
 
-  <p>A Fase 1 do <code>/diagnose</code> existe por isso: antes de qualquer hipótese, você constrói o loop de feedback. O agente fica proibido de propor um fix antes disso.</p>
+  <p>A Fase 1 do <code>/diagnosing-bugs</code> existe por isso: antes de qualquer hipótese, você constrói o loop de feedback. O agente fica proibido de propor um fix antes disso.</p>
 
   <!-- ─── 6 PHASES INTERACTIVE ─── -->
   <h2>As 6 Fases — Clique para Explorar</h2>
@@ -308,7 +308,7 @@
   <p>Para cada ação de debugging, identifique a fase correta.</p>
 
   <div class="classifier">
-    <div class="cls-header">Classificador de fases do /diagnose</div>
+    <div class="cls-header">Classificador de fases do /diagnosing-bugs</div>
     <div class="cls-body">
       <div class="cls-progress" id="cls-progress">1 de 6</div>
       <div class="cls-action" id="cls-action"></div>
@@ -325,7 +325,7 @@
 
     <!-- Q1 -->
     <div class="question" data-correct="2">
-      <p class="question-text">1. Por que o /diagnose proíbe levantar hipóteses antes de construir o loop de feedback?</p>
+      <p class="question-text">1. Por que o /diagnosing-bugs proíbe levantar hipóteses antes de construir o loop de feedback?</p>
       <div class="options">
         <button class="option" data-wrong="Não. O motivo não é sobre ordem de documentação — é sobre como o processo de investigação funciona sem evidência.">
           Porque hipóteses sem evidência não podem ser documentadas no CONTEXT.md
@@ -350,7 +350,7 @@
         <button class="option" data-explanation="✓ Correto! Fase 1: antes de qualquer hipótese, torne o bug reproduzível deterministicamente — popule o estado necessário em uma fixture, isole a query, ou encontre o padrão nos dados que dispara o bug.">
           Fase 1: tornar o bug reproduzível deterministicamente — encontrar o padrão de dados que dispara o bug e criar um cenário isolado
         </button>
-        <button class="option" data-wrong="Não. Pular direto para hipóteses sem o loop é o erro que o /diagnose previne. 'Aparece depois de 30 min' ainda não é um sinal falsificável.">
+        <button class="option" data-wrong="Não. Pular direto para hipóteses sem o loop é o erro que o /diagnosing-bugs previne. 'Aparece depois de 30 min' ainda não é um sinal falsificável.">
           Fase 3: levantar hipóteses sobre o que muda após 30 min de uso (memória, sessão, locks)
         </button>
         <button class="option" data-wrong="Não. Adicionar logs antes do loop é a Fase 4. Sem o loop, você não sabe quais boundaries instrumentar.">
@@ -376,7 +376,7 @@
         <button class="option" data-wrong="Não. Descrever o sintoma não é uma hipótese — é a definição do bug. A hipótese precisa propor a causa e prever como falsificá-la.">
           Uma descrição detalhada do sintoma observado e de como ele afeta o usuário
         </button>
-        <button class="option" data-wrong="Não. Uma proposta de fix direto pula as fases de diagnóstico — é exatamente o padrão que o /diagnose evita.">
+        <button class="option" data-wrong="Não. Uma proposta de fix direto pula as fases de diagnóstico — é exatamente o padrão que o /diagnosing-bugs evita.">
           Uma proposta de fix com o código específico a modificar e os arquivos envolvidos
         </button>
       </div>
@@ -385,18 +385,18 @@
 
     <!-- Q4 -->
     <div class="question" data-correct="3">
-      <p class="question-text">4. Como o /diagnose se conecta ao /tdd?</p>
+      <p class="question-text">4. Como o /diagnosing-bugs se conecta ao /tdd?</p>
       <div class="options">
-        <button class="option" data-wrong="Não. /diagnose e /tdd são skills separadas e complementares — o diagnose não substitui o TDD.">
-          O /diagnose substitui o /tdd para correção de bugs — TDD é só para features novas
+        <button class="option" data-wrong="Não. /diagnosing-bugs e /tdd são skills separadas e complementares — o diagnose não substitui o TDD.">
+          O /diagnosing-bugs substitui o /tdd para correção de bugs — TDD é só para features novas
         </button>
-        <button class="option" data-wrong="Não. /diagnose não requer /tdd antes — você pode usar /diagnose em qualquer bug, independentemente de como o código foi escrito.">
-          Você só pode usar /diagnose em código que foi escrito com /tdd previamente
+        <button class="option" data-wrong="Não. /diagnosing-bugs não requer /tdd antes — você pode usar /diagnosing-bugs em qualquer bug, independentemente de como o código foi escrito.">
+          Você só pode usar /diagnosing-bugs em código que foi escrito com /tdd previamente
         </button>
         <button class="option" data-wrong="Não. São skills diferentes com propósitos diferentes — debug não é apenas 'TDD aplicado após o código existir'.">
-          /diagnose é o /tdd aplicado ao código existente — as skills são intercambiáveis para bugs
+          /diagnosing-bugs é o /tdd aplicado ao código existente — as skills são intercambiáveis para bugs
         </button>
-        <button class="option" data-explanation="✓ Correto! A Fase 5 do /diagnose usa o repro mínimo (Fase 2) como teste falhando (RED), aplica o fix (GREEN), e a Fase 6 re-executa o loop original — exatamente o ciclo Red-Green-Refactor do TDD aplicado ao bug.">
+        <button class="option" data-explanation="✓ Correto! A Fase 5 do /diagnosing-bugs usa o repro mínimo (Fase 2) como teste falhando (RED), aplica o fix (GREEN), e a Fase 6 re-executa o loop original — exatamente o ciclo Red-Green-Refactor do TDD aplicado ao bug.">
           A Fase 5 transforma o repro mínimo em teste RED, aplica o fix para GREEN — o ciclo TDD aplicado ao bug
         </button>
       </div>
@@ -422,7 +422,7 @@
       · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet completo →</a>
     </p>
     <div class="teacher-nudge">
-      Tem um bug recorrente no projeto que nunca foi resolvido de vez? Descreva aqui — conduzimos o /diagnose juntos e construímos o loop de feedback.
+      Tem um bug recorrente no projeto que nunca foi resolvido de vez? Descreva aqui — conduzimos o /diagnosing-bugs juntos e construímos o loop de feedback.
     </div>
   </footer>
 

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 19 — /implement-spec: A Spec Inteira numa Execução</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/chapter.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 19 · Capítulo v1.3</span>
+    <h1>/implement-spec: A Spec Inteira numa Execução</h1>
+    <p class="lesson-subtitle">Tickets não são uma lista de passos: são um grafo. O orquestrador executa toda a frontier em paralelo e junta tudo numa única branch.</p>
+  </header>
+
+  <h2>O problema que ele resolve</h2>
+
+  <p>Com o <code>/implement</code> (<a href="./0017-tdd-code-review-v11-migracao.html">Lição 17</a>) <strong>você</strong> é o despachante: uma sessão por ticket, limpando o contexto entre elas e controlando de cabeça quais tickets já estão desbloqueados. A própria documentação cita o pedido que originou a skill: usuários queriam "subagentes implementam os tickets" em vez de criar uma sessão nova por ticket "quando uma spec pode ter mais de 5 tickets".</p>
+
+  <p>O <code>/implement-spec</code> entrega esse papel a <em>uma</em> sessão orquestradora.</p>
+
+  <h2>Onde ele se encaixa: a escada de orquestração</h2>
+
+  <p>No <a href="https://www.youtube.com/watch?v=BsJGo1wFTvQ" target="_blank">vídeo</a>, Matt descreve três formas de fazer o "loop" sobre os tickets (rodar a spec inteira num só agente levaria à <em>dumb zone</em> ou ao auto-compact, por isso se divide em tickets):</p>
+
+  <table class="mig-table">
+    <thead><tr><th>Forma</th><th>Quem faz o loop</th><th>Avaliação do Matt</th></tr></thead>
+    <tbody>
+      <tr><td>Manual</td><td>Você: "implemente o ticket 1", espera, limpa o contexto, "ticket 2"…</td><td>"Você age como um <em>for loop</em>. Não é realmente viável."</td></tr>
+      <tr><td>Loop determinístico</td><td>Um script lê cada ticket e roda o <code>/implement</code></td><td>É o que ele recomenda para a maioria: roda igual toda vez, confiável e barato. Mas é complicado de montar e exige paciência: fora do alcance de iniciantes.</td></tr>
+      <tr><td><strong><code>/implement-spec</code></strong></td><td>Um agente orquestrador, com subagentes</td><td>Meio-termo. "Pior" que o determinístico, mas ótimo para começar com fluxos <em>AFK</em>. Só ficou viável porque subagentes agora podem criar subagentes.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Ele mesmo diz que a skill é <em>uma versão básica</em>: dá para construir a sua (stacked PRs, por exemplo). E que tem recorrido a ela mais do que esperava, sobretudo em repositórios sem o "software factory" de scripts montado.</p>
+
+  <h2>Os 4 conceitos</h2>
+
+  <div class="card-grid">
+    <div class="card"><strong>Task graph</strong>Os tickets têm arestas de bloqueio (as que o <code>/to-tickets</code> escreveu, <a href="./0015-to-tickets-frontier-expand-contract.html">Lição 15</a>). A forma do grafo dita o ritmo, não a ordem no tracker.</div>
+    <div class="card"><strong>Frontier</strong>Os tickets cujos bloqueadores já pousaram. Todos eles rodam ao mesmo tempo, cada um num subagente implementador.</div>
+    <div class="card"><strong>Worktree por ticket</strong>Cada implementador trabalha na sua cópia do repo, na sua branch, para não pisar nos outros.</div>
+    <div class="card"><strong>Integration branch</strong>O destino único. Um subagente <em>merger</em> junta cada ticket pronto nela; no fim roda o <code>/code-review</code> sobre tudo.</div>
+  </div>
+
+  <h2>Sinta a frontier mudar</h2>
+
+  <p>Abaixo, um grafo de 6 tickets. Clique num ticket azul (pronto) para "mergeá-lo". Observe quantos implementadores a frontier permite ao mesmo tempo — e quando um bloqueado acorda.</p>
+
+  <div class="frontier-sim" data-title="Spec: Índices Compostos (exemplo ilustrativo)"
+    data-tickets='[
+      {"id":"T1","title":"Migração da tabela","deps":[]},
+      {"id":"T2","title":"Parser de fórmula","deps":[]},
+      {"id":"T3","title":"Cálculo do índice","deps":["T1","T2"]},
+      {"id":"T4","title":"Tela de cadastro","deps":["T1"]},
+      {"id":"T5","title":"Relatório mensal","deps":["T3"]},
+      {"id":"T6","title":"Documentação","deps":["T4","T5"]}
+    ]'></div>
+
+  <h2>O ciclo de um run</h2>
+
+<div class="diagram">/implement-spec &lt;spec&gt;
+  ler spec + tickets → grafo
+  (opcional) subagente de exploração → notas fora do repo
+  criar integration branch
+  loop sobre a frontier:
+    implementador (worktree próprio)
+      confirma base = integration branch
+      <span class="add">Skill tool: tdd</span>  → red-green por fatia
+      faz merge da ponta da integration nele (fast-forward depois)
+    merger → integration branch
+    frontier mudou? → dispara os novos implementadores
+  tudo pronto → <span class="add">Skill tool: code-review</span>  (UMA vez, sobre tudo)
+  um subagente corrige TODOS os achados
+  PR em draft? marcar como pronto. Senão: resolver tickets e reportar a branch
+  limpar os worktrees</div>
+
+  <p>Dois detalhes de design, ambos do <code>SKILL.md</code>: a comunicação com subagentes é <strong>esparsa</strong> e feita por <em>context pointers</em> (spec, ticket, notas, commits anteriores) em vez de resumos colados; e o PR <strong>não é o objetivo</strong> — o objetivo é a integration branch. Um draft PR só abre se o tracker fecha trabalho via PR (ou se você pedir), e só depois do primeiro merge, porque uma branch sem commits à frente da main não abre PR.</p>
+
+  <h2>Implicações — e onde dói</h2>
+
+  <p>A documentação da skill é franca sobre os limites. Os que mais importam para o time:</p>
+
+  <table class="mig-table">
+    <thead><tr><th>Armadilha</th><th>Por quê</th><th>Defesa</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Dois tickets da frontier mexem no mesmo arquivo</td>
+        <td>Worktree adia a colisão para o merge. Um relato: tickets web e mobile adicionaram a mesma string como <code>blockedSince</code> e <code>blockedOn</code>.</td>
+        <td>Aresta de bloqueio entre eles, ou notas de exploração que fixem os nomes exatos.</td>
+      </tr>
+      <tr>
+        <td>Ticket bloqueado nunca começa</td>
+        <td>No GitHub o contador "blocked by" só cai quando o bloqueador <em>fecha</em> — ou seja, no merge do PR, fim do run.</td>
+        <td>Mandar o orquestrador rastrear o que já entrou na integration branch e calcular a frontier sozinho.</td>
+      </tr>
+      <tr>
+        <td>Review + correção em loop por horas</td>
+        <td>O <code>code-review</code> compara com a spec <em>inteira</em>; rodando antes do fim, cada ticket não construído parece falha. Um relato: ~4h numa feature de 5 tickets.</td>
+        <td>Rodar uma vez, no fim. Se começar um segundo review amplo: checagens focadas nos achados e parar.</td>
+      </tr>
+      <tr>
+        <td>Teste "verde" que foi pulado</td>
+        <td>O worktree só tem o que o git rastreia: fixtures ignoradas, bancos locais e credenciais somem.</td>
+        <td>Verificar esse ticket no checkout principal.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <div class="callout-title">Quando NÃO usar</div>
+    <p>Mudança pequena, sem grafo real → <code>/implement</code> direto. Trabalho verdadeiramente <em>AFK</em> → um loop determinístico (Sandcastle, shell script, CI) é mais rápido, barato e confiável, "porque nenhum agente toma decisões de orquestração". E em harness que roda um subagente por vez, a skill vira só um <code>/implement</code> mais lento. Resultado esperado: <strong>um rascunho que o review completa</strong>, não algo para publicar sozinho.</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Conexão com o que já construímos</div>
+    <p>Nossa skill local <code>/implement</code> tem modo AFK e HITL/AFK por fatia (programa de melhorias de 2026-07-04). O <code>/implement-spec</code> é o equivalente <em>oficial e paralelo</em> dessa ideia — mas não traz o gate <code>prd-reviewer</code> nem a prova de DDL. A decisão de portar ou não está na <a href="./0021-retro-e-migracao-v13.html#migracao">Lição 21</a>.</p>
+  </div>
+
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <div class="question" data-correct="1">
+      <p class="question-text">1. O que define quais tickets rodam ao mesmo tempo?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A ordem no tracker não manda: o grafo manda.">A ordem em que os tickets aparecem listados no tracker</button>
+        <button class="option" data-explanation="✓ Correto! Frontier = tickets cujos bloqueadores já pousaram. Todos eles rodam em paralelo; a forma do grafo dita o ritmo.">As arestas de bloqueio: quem já não tem bloqueador pendente</button>
+        <button class="option" data-wrong="Não. Não há número fixo; a frontier pode ter 1 ou 10 tickets.">Um limite fixo de três subagentes definido pela skill</button>
+        <button class="option" data-wrong="Não. A skill não pergunta a você a cada ticket.">A escolha do usuário, ticket a ticket, durante o run</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="3">
+      <p class="question-text">2. Por que o PR não é o objetivo do <code>/implement-spec</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. A skill funciona com GitHub; só não depende dele.">A skill só funciona com trackers que não usam GitHub</button>
+        <button class="option" data-wrong="Não. Abrir PR continua possível, mas condicionado.">A skill proíbe a abertura de qualquer pull request</button>
+        <button class="option" data-wrong="Não. O PR não é bloqueado por revisão humana.">Um PR exige aprovação humana antes do primeiro commit</button>
+        <button class="option" data-explanation="✓ Correto! O alvo é a integration branch; o PR só abre (em draft, após o 1º merge) se o tracker fecha trabalho via PR ou você pedir. Funciona offline com tracker markdown local.">O alvo é a integration branch; PR só se o tracker ou você pedir</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Um review amplo rodou no meio do run e o agente passou horas "consertando". Qual a causa?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! O code-review compara com a spec inteira; no meio do run, cada ticket ainda não construído parece uma falha — e construí-lo dispara outro review.">Tickets ainda não construídos foram lidos como falhas da spec</button>
+        <button class="option" data-wrong="Não. O problema não é o TDD; é o momento do review.">O TDD foi desligado dentro dos worktrees dos implementadores</button>
+        <button class="option" data-wrong="Não. O número de worktrees não gera loop de review.">Havia worktrees demais abertos ao mesmo tempo no disco</button>
+        <button class="option" data-wrong="Não. Contagem de bloqueio no tracker causa outro problema (ticket que nunca começa).">O contador de bloqueio do tracker ficou desatualizado no GitHub</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="1">
+      <p class="question-text">4. Segundo o Matt, quando um loop determinístico é melhor que o <code>/implement-spec</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O determinístico exige mais montagem, não menos.">Quando você quer começar rápido sem montar nenhum script</button>
+        <button class="option" data-explanation="✓ Correto! Um script roda igual toda vez, é confiável e barato (nenhum agente decide a orquestração). O custo é o esforço de montá-lo; o /implement-spec é o degrau para iniciantes.">Quando o fluxo está montado e precisa ser confiável e barato</button>
+        <button class="option" data-wrong="Não. Subagentes criando subagentes é justamente o que viabiliza o implement-spec.">Quando o harness não permite que subagentes criem subagentes</button>
+        <button class="option" data-wrong="Não. Para uma spec pequena sem grafo, o /implement direto basta.">Quando a spec tem só um ticket e nenhuma dependência real</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="2">
+      <p class="question-text">5. Qual situação pede <code>/implement</code> em vez de <code>/implement-spec</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Uma spec grande com grafo real é o caso de uso ideal do implement-spec.">Spec com vários tickets e dependências em múltiplos níveis</button>
+        <button class="option" data-wrong="Não. Tickets independentes entre si são o melhor cenário para paralelismo.">Seis tickets independentes que mexem em áreas separadas</button>
+        <button class="option" data-explanation="✓ Correto! Sem grafo real não há frontier para paralelizar: o orquestrador só adicionaria custo. Use /implement direto.">Uma mudança pequena, sem grafo de dependências de verdade</button>
+        <button class="option" data-wrong="Não. Rodar offline numa branch local é suportado pelo implement-spec.">Um repositório local sem GitHub e com tracker em markdown</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+    <div class="score-bar"></div>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/implement-spec/SKILL.md" target="_blank">implement-spec/SKILL.md</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/implement-spec.md" target="_blank">docs/implement-spec.md</a>
+      · cópias locais: <a href="../reference/skills-v1.3/implement-spec.md">SKILL</a>, <a href="../reference/skills-v1.3/doc-implement-spec.md">docs</a>
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0018-v13-a-metade-final-do-fluxo.html">← Lição 18</a>
+      · <a href="./0020-pr-resumo-visual-merge-danger.html">Próxima: Lição 20, /pr →</a>
+      · <a href="./0015-to-tickets-frontier-expand-contract.html">Revisar: frontier (Lição 15)</a>
+      · <a href="../index.html">Índice do curso</a>
+    </p>
+    <div class="teacher-nudge">Quer testar com um caso real? Peça ao agente para desenhar o grafo de tickets de uma feature do time e apontar onde dois tickets da mesma frontier colidiriam.</div>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/frontier.js"></script>
+</body>
+</html>

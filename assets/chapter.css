@@ -1,0 +1,82 @@
+/* Componentes reutilizáveis dos capítulos de versão (v1.3 em diante) */
+
+.version-banner {
+  background: linear-gradient(135deg, #1e1e2e 0%, #24273a 100%);
+  color: #cdd6f4;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0 2rem;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+.vb-tag {
+  display: inline-block; background: #a6e3a1; color: #1e1e2e; font-weight: 800;
+  font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0.2rem 0.6rem; border-radius: 4px; margin-bottom: 0.6rem;
+}
+.vb-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.4rem; }
+.vb-sub { font-size: 0.85rem; opacity: 0.8; line-height: 1.6; }
+.vb-sub code { background: rgba(255,255,255,0.1); color: #f9e2af; }
+
+.flow-label {
+  font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; display: block;
+}
+.flow-label.old { color: var(--muted); }
+.flow-label.new { color: var(--accent); }
+.flow-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 1.5rem; }
+.flow-box {
+  padding: 0.45rem 0.8rem; border-radius: 6px; font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.78rem; font-weight: 600; white-space: nowrap;
+}
+.flow-box.old { background: var(--code-bg); color: var(--muted); border: 1.5px dashed var(--border); }
+.flow-box.new { background: var(--accent); color: white; }
+.flow-box.fresh { background: #16a34a; color: white; }
+.flow-arrow { color: var(--muted); font-size: 1rem; }
+
+.terminal { background: #1e1e2e; border-radius: 8px; overflow: hidden; margin: 1.5rem 0;
+  font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.82rem; }
+.terminal-bar { background: #181825; padding: 0.5rem 0.9rem; display: flex; gap: 0.4rem; border-bottom: 1px solid #313244; }
+.tdot { width: 10px; height: 10px; border-radius: 50%; }
+.terminal-body { padding: 1rem 1.25rem; line-height: 1.9; }
+.t-prompt { color: #89b4fa; } .t-cmd { color: #cdd6f4; } .t-output { color: #9399b2; } .t-warn { color: #fab387; }
+
+.mig-table { width: 100%; border-collapse: collapse; font-family: 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.82rem; margin: 1.25rem 0; }
+.mig-table th { text-align: left; padding: 0.45rem 0.7rem; background: var(--text); color: white;
+  font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; }
+.mig-table td { padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+.mig-table code { font-size: 0.85em; }
+.mig-action { font-weight: 700; white-space: nowrap; }
+.mig-action.adopt { color: var(--accent); }
+.mig-action.port { color: var(--success); }
+.mig-action.retire { color: var(--error); }
+.mig-action.check { color: #b45309; }
+
+.diagram { background: var(--code-bg); border: 1.5px solid var(--border); border-radius: 8px;
+  padding: 1rem 1.25rem; margin: 1.5rem 0; font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.8rem; line-height: 1.55; white-space: pre; overflow-x: auto; }
+.diagram .add { color: #15803d; } .diagram .del { color: #b91c1c; }
+
+.card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 1.5rem 0;
+  font-family: 'Helvetica Neue', Arial, sans-serif; }
+.card { border: 1.5px solid var(--border); border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.85rem; line-height: 1.55; }
+.card strong { display: block; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 0.25rem; }
+
+/* Simulador de frontier (assets/frontier.js) */
+.frontier-sim { border: 1.5px solid var(--border); border-radius: 10px; overflow: hidden; margin: 2rem 0;
+  font-family: 'Helvetica Neue', Arial, sans-serif; }
+.fs-header { background: #1e1e2e; color: #cdd6f4; padding: 0.65rem 1.1rem; font-size: 0.8rem; font-weight: 600; }
+.fs-body { padding: 1.25rem; }
+.fs-graph { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0; }
+.fs-ticket { border: 1.5px solid var(--border); border-radius: 8px; padding: 0.55rem 0.8rem; font-size: 0.8rem;
+  min-width: 150px; background: white; line-height: 1.4; }
+.fs-ticket .deps { color: var(--muted); font-size: 0.72rem; display: block; }
+.fs-ticket.blocked { opacity: 0.45; }
+.fs-ticket.ready { border-color: var(--accent); cursor: pointer; background: var(--accent-light); }
+.fs-ticket.ready:hover { background: #bfdbfe; }
+.fs-ticket.merged { border-color: var(--success); background: #dcfce7; }
+.fs-status { font-size: 0.82rem; margin-top: 0.5rem; min-height: 2.4rem; }
+.fs-reset { margin-top: 0.5rem; font-size: 0.78rem; cursor: pointer; border: 1.5px solid var(--border);
+  background: white; border-radius: 6px; padding: 0.3rem 0.7rem; }
+
+@media (max-width: 540px) { .card-grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 14 — Grilling v1.1: Fatos, Decisões e o Gate</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Diff view ─── */
+    .diff-view {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .diff-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.9rem;
+      background: #1e1e2e;
+      border-bottom: 1px solid #313244;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.78rem;
+      color: #89dceb;
+    }
+    .diff-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+    .diff-col {
+      padding: 1rem 1.1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.75rem;
+      line-height: 1.75;
+    }
+    .diff-col.old { background: #fafaf8; border-right: 1px solid var(--border); }
+    .diff-col.new { background: #f0fdf4; }
+    .diff-col-label {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.6rem;
+      display: block;
+    }
+    .diff-col.old .diff-col-label { color: var(--muted); }
+    .diff-col.new .diff-col-label { color: #166534; }
+    .dl-same { color: #6b7280; }
+    .dl-removed { color: #991b1b; background: #fee2e2; padding: 0 0.2em; border-radius: 3px; }
+    .dl-added { color: #166534; background: #bbf7d0; padding: 0 0.2em; border-radius: 3px; }
+
+    /* ─── Facts vs decisions table ─── */
+    .fd-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .fd-card {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid;
+    }
+    .fd-card.facts { border-color: #2563eb; }
+    .fd-card.decisions { border-color: #d97706; }
+    .fd-head {
+      padding: 0.55rem 1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .fd-card.facts .fd-head { background: var(--accent-light); color: #1d4ed8; }
+    .fd-card.decisions .fd-head { background: #fef3c7; color: #92400e; }
+    .fd-body { padding: 0.85rem 1rem; font-size: 0.87rem; line-height: 1.6; }
+    .fd-body p { margin-bottom: 0.5rem; }
+    .fd-body p:last-child { margin-bottom: 0; }
+    .fd-examples {
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.7rem;
+      background: var(--code-bg);
+      border-radius: 5px;
+      font-family: 'SF Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ─── Fix cards ─── */
+    .fix-card {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+    .fix-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1.1rem;
+      background: var(--code-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .fix-num {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      color: white;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 800;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    .fix-title {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .fix-body { padding: 1rem 1.25rem; font-size: 0.92rem; line-height: 1.65; }
+    .fix-body p:last-child { margin-bottom: 0; }
+    .fix-quote {
+      background: #1e1e2e;
+      color: #a6e3a1;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      padding: 0.7rem 1rem;
+      border-radius: 6px;
+      margin: 0.75rem 0;
+      line-height: 1.6;
+    }
+
+    /* ─── Classifier game ─── */
+    .classifier {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .cls-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .cls-body { padding: 1.25rem; }
+    .cls-progress {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.5rem;
+    }
+    .cls-item {
+      background: var(--code-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    .cls-btns {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 0.75rem;
+    }
+    .cls-btn {
+      padding: 0.55rem 1.5rem;
+      border-radius: 6px;
+      border: 2px solid;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s;
+      background: white;
+    }
+    .cls-btn.fact { border-color: #2563eb; color: #1d4ed8; }
+    .cls-btn.fact:hover { background: var(--accent-light); }
+    .cls-btn.decision { border-color: #d97706; color: #92400e; }
+    .cls-btn.decision:hover { background: #fef3c7; }
+    .cls-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .cls-feedback {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 2.2rem;
+      padding: 0 0.5rem;
+    }
+    .cls-score {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    @media (max-width: 560px) {
+      .diff-body { grid-template-columns: 1fr; }
+      .diff-col.old { border-right: none; border-bottom: 1px solid var(--border); }
+      .fd-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 14 · Capítulo v1.1</span>
+    <h1>Grilling v1.1: Fatos, Decisões e o Gate de Confirmação</h1>
+    <p class="lesson-subtitle">Três correções pequenas no texto da skill central — e por que poucas frases mudaram tanto o comportamento.</p>
+  </header>
+
+  <!-- ─── WHY ─── -->
+  <h2>Por que o Grilling Precisou de Correções</h2>
+
+  <p>O <code>/grill-me</code> e o <code>/grill-with-docs</code> dependem de uma skill central de referência — a <code>/grilling</code> — que ensina o modelo a entrevistar uma pessoa. A v1.1 corrige três bugs de comportamento que usuários vinham reportando:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li>O modelo às vezes fazia <strong>várias perguntas de uma vez</strong>, apesar da instrução contrária;</li>
+    <li>A sessão de grilling terminava e o modelo <strong>pulava direto para a implementação</strong>, sem confirmar;</li>
+    <li>Em situações estranhas, o modelo <strong>grilhava a si mesmo</strong> — explorava o codebase e respondia as próprias perguntas, sem input humano.</li>
+  </ul>
+
+  <p>O que torna essa parte do changelog interessante para quem escreve skills: as três correções somam <em>poucas frases</em>. Nas palavras do Matt: <em>"só algumas frases adicionadas e umas coisas reorganizadas tornaram a skill muito mais consistente."</em></p>
+
+  <!-- ─── FIX 1 ─── -->
+  <h2>As Três Correções</h2>
+
+  <div class="fix-card">
+    <div class="fix-head">
+      <div class="fix-num">1</div>
+      <div class="fix-title">Uma pergunta por vez — agora com o porquê</div>
+    </div>
+    <div class="fix-body">
+      <p>A instrução original já dizia que perguntar várias coisas de uma vez "confunde" (<em>bewildering</em>). Mesmo assim, o modelo ocasionalmente ignorava. A v1.1 é mais explícita sobre <strong>por que</strong> não se faz múltiplas perguntas — modelos seguem melhor instruções que carregam a justificativa.</p>
+      <p>Você já conhece a razão de fundo da Lição 2: cada resposta desbloqueia novos galhos da árvore de decisão. Perguntar tudo de uma vez congela a árvore num estado que as respostas vão invalidar.</p>
+    </div>
+  </div>
+
+  <div class="fix-card">
+    <div class="fix-head">
+      <div class="fix-num">2</div>
+      <div class="fix-title">Gate de confirmação antes de implementar</div>
+    </div>
+    <div class="fix-body">
+      <p>Muita gente reportava que a sessão de grilling simplesmente <em>acabava</em> — e o modelo emendava direto na implementação. A v1.1 adiciona uma frase final que fecha esse portão:</p>
+      <div class="fix-quote">Do not act on it until I confirm we have reached a shared understanding.</div>
+      <p>("Não aja até que eu confirme que chegamos a um entendimento compartilhado.") O plano só vira ação com confirmação explícita do humano. Sem isso, o grilling era uma rampa para execução prematura — exatamente o que ele existe para impedir.</p>
+    </div>
+  </div>
+
+  <div class="fix-card">
+    <div class="fix-head">
+      <div class="fix-num">3</div>
+      <div class="fix-title">Fatos vs. Decisões — o fim do self-grilling</div>
+    </div>
+    <div class="fix-body">
+      <p>O bug mais curioso: em alguns casos o modelo explorava o codebase e <strong>respondia as próprias perguntas</strong>, conduzindo um grilling inteiro sem participação humana. A correção foi separar dois tipos de informação com palavras-guia:</p>
+    </div>
+  </div>
+
+  <div class="fd-grid">
+    <div class="fd-card facts">
+      <div class="fd-head">Fatos — o agente busca</div>
+      <div class="fd-body">
+        <p>Coisas que podem ser <strong>encontradas explorando o ambiente</strong> (filesystem, ferramentas, código). O agente descobre sozinho, sem perguntar.</p>
+        <div class="fd-examples">padrões de código existentes<br>qual ORM o projeto usa<br>implementações atuais</div>
+      </div>
+    </div>
+    <div class="fd-card decisions">
+      <div class="fd-head">Decisões — o humano decide</div>
+      <div class="fd-body">
+        <p>Coisas que <strong>pertencem ao usuário</strong>. O agente formula cada uma e <em>espera a resposta</em> — nunca responde por conta própria.</p>
+        <div class="fd-examples">escolhas de arquitetura<br>escopo da feature<br>trade-offs de negócio</div>
+      </div>
+    </div>
+  </div>
+
+  <p>A regra da v1.1, no texto da skill: <em>"Se um <strong>fato</strong> pode ser encontrado explorando o ambiente, busque-o em vez de me perguntar. As <strong>decisões</strong>, porém, são minhas — apresente cada uma e espere a minha resposta."</em> É a mesma ideia que a Lição 2 ensinou ("se está no codebase, o agente lê em vez de perguntar"), mas agora com uma fronteira nomeada que impede o movimento inverso: o agente decidir o que era do humano.</p>
+
+  <div class="callout">
+    <div class="callout-title">Detalhe de escopo que passa despercebido</div>
+    <p>A v1.1 também ampliou o alcance da skill: de <em>"a plan or design"</em> para <em>"a plan, <strong>decision</strong>, or <strong>idea</strong>"</em>, e de "explorar o <em>codebase</em>" para "explorar o <em>ambiente</em> (filesystem, ferramentas...)". O grilling deixou de ser só sobre planos de código — serve para estressar qualquer decisão.</p>
+  </div>
+
+  <!-- ─── DIFF ─── -->
+  <h2>Lado a Lado: o Texto da Skill Antes e Depois</h2>
+
+  <p>O núcleo da <code>/grilling</code> nas duas versões — as mudanças estão destacadas:</p>
+
+  <div class="diff-view">
+    <div class="diff-tab">📄 grilling/SKILL.md — núcleo</div>
+    <div class="diff-body">
+      <div class="diff-col old">
+        <span class="diff-col-label">v1.0</span>
+        Interview me relentlessly about every aspect of <span class="dl-removed">this plan</span> until we reach a shared understanding. Walk down each branch of the <span class="dl-removed">design</span> tree...<br><br>
+        Ask the questions one at a time... Asking multiple questions at once is bewildering.<br><br>
+        <span class="dl-removed">If a question can be answered by exploring the codebase, explore the codebase instead.</span><br><br>
+        <span class="dl-same">(termina aqui — sem gate)</span>
+      </div>
+      <div class="diff-col new">
+        <span class="diff-col-label">v1.1</span>
+        Interview me relentlessly about every aspect of <span class="dl-added">this</span> until we reach a shared understanding. Walk down each branch of the <span class="dl-added">decision</span> tree...<br><br>
+        Ask the questions one at a time... Asking multiple questions at once is bewildering.<br><br>
+        <span class="dl-added">If a *fact* can be found by exploring the environment (filesystem, tools, etc.), look it up rather than asking me. The *decisions*, though, are mine — put each one to me and wait for my answer.</span><br><br>
+        <span class="dl-added">Do not act on it until I confirm we have reached a shared understanding.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">E as nossas customizações? Convergência, não conflito</div>
+    <p>No programa de melhorias de 2026-07-04, nós adicionamos à nossa <code>/grilling</code> local duas seções que a v1.1 oficial <strong>não tem</strong>: <strong>Coverage</strong> (as 3 categorias de ataque da Lição 2) e <strong>Closing</strong> (o resumo de fechamento com decisões, alternativas rejeitadas e constraints).</p>
+    <p>Repare na convergência: nosso resumo de fechamento e o gate de confirmação da v1.1 atacam o <em>mesmo</em> problema — a sessão terminar sem um fechamento explícito. Matt resolveu com um portão ("não aja até eu confirmar"); nós resolvemos com um artefato (o resumo confirmado). As duas soluções se somam: ao migrar, <strong>mantenha o Coverage e o Closing como customização por cima do texto v1.1</strong> — o gate não substitui o registro de alternativas rejeitadas que o <code>/handoff</code> (Lição 11) aproveita.</p>
+  </div>
+
+  <!-- ─── GAME ─── -->
+  <h2>Exercício: Fato ou Decisão?</h2>
+
+  <p>Durante um grilling sobre o módulo de auditoria, surge cada item abaixo. O agente deve <strong>buscar sozinho</strong> (fato) ou <strong>perguntar e esperar</strong> (decisão)?</p>
+
+  <div class="classifier">
+    <div class="cls-header">Classificador — fato ou decisão?</div>
+    <div class="cls-body">
+      <div class="cls-progress" id="cls-progress">1 de 6</div>
+      <div class="cls-item" id="cls-item"></div>
+      <div class="cls-btns">
+        <button class="cls-btn fact" id="btn-fact" onclick="classify('Fato')">Fato — buscar</button>
+        <button class="cls-btn decision" id="btn-decision" onclick="classify('Decisão')">Decisão — perguntar</button>
+      </div>
+      <div class="cls-feedback" id="cls-feedback"></div>
+      <div class="cls-score" id="cls-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Lembre, depois confira.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual comportamento o gate de confirmação da v1.1 impede?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O gate não limita o número de perguntas — isso é a regra de uma pergunta por vez.">
+          O modelo fazer mais de dez perguntas numa única sessão de grilling
+        </button>
+        <button class="option"
+          data-wrong="Não. Explorar o codebase durante o grilling é desejável — é assim que os fatos são coletados.">
+          O modelo explorar o codebase durante a entrevista
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Usuários reportavam que a sessão de grilling acabava e o modelo emendava direto na implementação. O gate exige confirmação explícita do humano antes de qualquer ação sobre o plano.">
+          O modelo pular direto para a implementação quando a sessão de grilling termina
+        </button>
+        <button class="option"
+          data-wrong="Não. O grilling continua podendo (e devendo) recomendar respostas para cada pergunta.">
+          O modelo recomendar respostas antes de o usuário opinar
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Na separação da v1.1, o que define um <em>fato</em> e o que define uma <em>decisão</em>?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! Fatos são encontráveis explorando o ambiente (filesystem, ferramentas, código) — o agente busca sozinho. Decisões pertencem ao usuário — o agente formula e espera a resposta.">
+          Fato: encontrável explorando o ambiente, o agente busca. Decisão: pertence ao usuário, o agente pergunta e espera
+        </button>
+        <button class="option"
+          data-wrong="Não. A distinção não é sobre importância — decisões triviais continuam sendo do usuário, e fatos críticos continuam sendo buscáveis.">
+          Fato: informação de baixa importância. Decisão: informação crítica para o projeto
+        </button>
+        <button class="option"
+          data-wrong="Não. Documentação é uma fonte de fatos, mas a definição é mais ampla: qualquer coisa encontrável no ambiente.">
+          Fato: o que está na documentação. Decisão: o que está no código-fonte
+        </button>
+        <button class="option"
+          data-wrong="Não. A ordem temporal não define a categoria — fatos e decisões se intercalam durante toda a sessão.">
+          Fato: o que se descobre no início da sessão. Decisão: o que fica para o final
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. O que era o "self-grilling" e como a v1.1 o corrigiu?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O problema não era o usuário grilhar a si mesmo — era o modelo responder as próprias perguntas.">
+          O usuário respondia as perguntas sem pensar; a v1.1 adiciona tempo mínimo de resposta
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O modelo explorava o codebase e respondia as próprias perguntas, conduzindo o grilling sem input humano. A separação fatos/decisões corrige: fatos ele busca, decisões ele apresenta e espera a resposta do usuário.">
+          O modelo respondia as próprias perguntas sem input humano; a separação fatos/decisões devolve as decisões ao usuário
+        </button>
+        <button class="option"
+          data-wrong="Não. O gate de confirmação corrige outro bug (pular para implementação) — o self-grilling foi corrigido pela separação fatos/decisões.">
+          O modelo implementava antes da confirmação; o gate de confirmação corrigiu
+        </button>
+        <button class="option"
+          data-wrong="Não. O problema não era quantidade de perguntas — era quem as respondia.">
+          O modelo fazia perguntas demais; a v1.1 limita a árvore de decisão a 10 galhos
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Qual é a relação entre o nosso "resumo de fechamento" (customização local) e o gate de confirmação da v1.1?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O gate não registra alternativas rejeitadas nem constraints — ele só exige confirmação antes de agir.">
+          O gate da v1.1 torna o resumo de fechamento redundante — pode ser removido na migração
+        </button>
+        <button class="option"
+          data-wrong="Não. Não há conflito — as duas instruções convivem no mesmo SKILL.md sem contradição.">
+          Eles conflitam: é preciso escolher entre o gate ou o resumo, nunca os dois
+        </button>
+        <button class="option"
+          data-wrong="Não. O resumo de fechamento é customização nossa (2026-07-04) — a v1.1 oficial não o incorporou.">
+          A v1.1 incorporou o nosso resumo de fechamento como parte oficial da skill
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Ambos atacam o mesmo problema (sessão terminar sem fechamento explícito) por caminhos complementares: o gate impede ação sem confirmação; o resumo registra decisões, alternativas rejeitadas e constraints — que o /handoff aproveita. Na migração, mantemos o resumo por cima do texto v1.1.">
+          Convergência: atacam o mesmo problema; o gate impede agir sem confirmação e o resumo registra o que foi decidido — mantemos os dois
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://www.aihero.dev/skills/skills-changelog-v1-1-wayfinder-to-spec-to-tickets-grilling-improvements" target="_blank">Changelog v1.1 — seção Grilling</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md" target="_blank">grilling/SKILL.md (v1.1)</a>
+      · cópia local: <a href="../reference/skills-v1.1/grilling.md" target="_blank">reference/skills-v1.1/grilling.md</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0013-v11-o-novo-fluxo-oficial.html">← Lição 13: A v1.1 e o Novo Fluxo</a>
+      · <a href="./0015-to-tickets-frontier-expand-contract.html">Lição 15: /to-tickets →</a>
+    </p>
+    <div class="teacher-nudge">
+      Quer sentir a diferença na prática? Rode um grilling curto sobre qualquer ideia e observe o agente buscar fatos sozinho e devolver cada decisão para você — e exigir sua confirmação no final.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Fact vs Decision classifier ────────────────────────────────────────
+const items = [
+  {
+    text: '"Qual biblioteca de acesso ao Oracle o projeto já usa — cx_Oracle ou oracledb?"',
+    answer: 'Fato',
+    explanation: 'Fato: está no requirements.txt / imports. O agente busca no ambiente em vez de perguntar.'
+  },
+  {
+    text: '"A trilha de auditoria deve ser append-only ou pode sobrescrever registros anteriores?"',
+    answer: 'Decisão',
+    explanation: 'Decisão: é um trade-off de negócio/compliance. O agente apresenta (com recomendação) e espera a resposta.'
+  },
+  {
+    text: '"Quais labels de triagem existem hoje no repositório GitHub?"',
+    answer: 'Fato',
+    explanation: 'Fato: um comando (gh label list) responde. Perguntar ao usuário seria desperdiçar uma rodada da entrevista.'
+  },
+  {
+    text: '"NFS-e de prestador pessoa física entra no escopo do MVP?"',
+    answer: 'Decisão',
+    explanation: 'Decisão: escopo de feature pertence ao usuário. Nenhuma exploração de código pode respondê-la.'
+  },
+  {
+    text: '"A suíte de testes atual usa pytest ou unittest?"',
+    answer: 'Fato',
+    explanation: 'Fato: visível nos arquivos de teste e na configuração. O agente lê — e usa como prior art depois.'
+  },
+  {
+    text: '"O que significa \'rápido\' para o tempo de resposta do relatório — menos de 1s ou menos de 10s?"',
+    answer: 'Decisão',
+    explanation: 'Decisão: é linguagem fuzzy que só o usuário pode precisar. Clássico alvo do grilling desde a Lição 2.'
+  },
+];
+
+let cls_i = 0, cls_correct = 0;
+
+function renderItem() {
+  if (cls_i >= items.length) {
+    document.getElementById('cls-item').textContent = '';
+    document.getElementById('cls-progress').textContent = '';
+    document.getElementById('btn-fact').disabled = true;
+    document.getElementById('btn-decision').disabled = true;
+    const s = document.getElementById('cls-score');
+    s.style.display = 'block';
+    const pct = Math.round(cls_correct / items.length * 100);
+    s.textContent = `${cls_correct}/${items.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — a fronteira fatos/decisões está clara.' : 'Revise a regra: encontrável no ambiente = fato; pertence ao usuário = decisão.'}`;
+    return;
+  }
+  const it = items[cls_i];
+  document.getElementById('cls-progress').textContent = `${cls_i + 1} de ${items.length}`;
+  document.getElementById('cls-item').textContent = it.text;
+  document.getElementById('cls-feedback').textContent = '';
+  document.getElementById('btn-fact').disabled = false;
+  document.getElementById('btn-decision').disabled = false;
+}
+
+function classify(choice) {
+  const it = items[cls_i];
+  const isCorrect = choice === it.answer;
+  if (isCorrect) cls_correct++;
+  const fb = document.getElementById('cls-feedback');
+  fb.textContent = (isCorrect ? '✓ ' : '✗ ') + it.explanation;
+  fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+  document.getElementById('btn-fact').disabled = true;
+  document.getElementById('btn-decision').disabled = true;
+  setTimeout(() => { cls_i++; renderItem(); }, 2200);
+}
+
+renderItem();
+</script>
+</body>
+</html>

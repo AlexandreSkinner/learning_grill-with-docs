@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 17 — TDD e Code Review na v1.1 + Migração</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    /* ─── Loop compare ─── */
+    .loop-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .loop-card {
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+    }
+    .loop-head {
+      padding: 0.5rem 0.9rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--border);
+    }
+    .loop-head.old { background: var(--code-bg); color: var(--muted); }
+    .loop-head.new { background: #dcfce7; color: #166534; }
+    .loop-body { padding: 0.9rem 1rem; }
+    .loop-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+    }
+    .loop-step {
+      padding: 0.4rem 0.7rem;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .ls-red      { background: #fee2e2; color: #991b1b; }
+    .ls-green    { background: #dcfce7; color: #166534; }
+    .ls-refactor { background: #dbeafe; color: #1e40af; }
+    .ls-review   { background: #ede9fe; color: #6d28d9; }
+    .ls-out {
+      border: 1.5px dashed #93c5fd;
+      color: #1e40af;
+      background: transparent;
+    }
+    .loop-note {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+      line-height: 1.5;
+    }
+
+    /* ─── Smells grid ─── */
+    .smell-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin: 1.25rem 0;
+    }
+    .smell-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .smell-name {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+    .smell-fix { color: var(--muted); font-size: 0.76rem; }
+
+    /* ─── Smell matcher game ─── */
+    .classifier {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .sm-header {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      padding: 0.65rem 1.1rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .sm-body { padding: 1.25rem; }
+    .sm-progress {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 0.5rem;
+    }
+    .sm-code {
+      background: #1e1e2e;
+      color: #cdd6f4;
+      border-radius: 8px;
+      padding: 0.9rem 1.1rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+    }
+    .sm-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      justify-content: center;
+    }
+    .sm-chip {
+      padding: 0.4rem 0.9rem;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: white;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sm-chip:hover { border-color: var(--accent); background: var(--accent-light); }
+    .sm-chip.correct { border-color: var(--success); background: #dcfce7; pointer-events: none; }
+    .sm-chip.wrong   { border-color: var(--error);   background: #fee2e2; pointer-events: none; }
+    .sm-chip.reveal  { border-color: var(--success); background: #dcfce7; pointer-events: none; opacity: 0.55; }
+    .sm-feedback {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      text-align: center;
+      min-height: 2.2rem;
+    }
+    .sm-score {
+      margin-top: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: var(--code-bg);
+      border-radius: 6px;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    /* ─── Migration table ─── */
+    .mig-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.82rem;
+      margin: 1.25rem 0;
+    }
+    .mig-table th {
+      text-align: left;
+      padding: 0.45rem 0.7rem;
+      background: var(--text);
+      color: white;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+    .mig-table td {
+      padding: 0.5rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    .mig-table code { font-size: 0.85em; }
+    .mig-action { font-weight: 700; white-space: nowrap; }
+    .mig-action.port { color: var(--success); }
+    .mig-action.adopt { color: var(--accent); }
+    .mig-action.drop { color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .loop-compare, .smell-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 17 · Capítulo v1.1</span>
+    <h1>TDD e Code Review na v1.1 — o Refactor Mudou de Casa</h1>
+    <p class="lesson-subtitle">O /tdd virou material de referência, o refactor migrou para o /code-review com os smells de Fowler — e o checklist de migração do time.</p>
+  </header>
+
+  <!-- ─── TDD CHANGE ─── -->
+  <h2>O /tdd Virou Material de Referência</h2>
+
+  <p>A mudança atende um pedido antigo: <em>poder entregar o <code>/tdd</code> a um agente AFK e ele simplesmente funcionar</em>. A skill antiga recomendava um conjunto de passos e pedia confirmação em cada um — desconfortável para quem quer o agente trabalhando autonomamente (nós sentimos essa dor e criamos o "modo AFK" local em 2026-07-04; a v1.1 resolve na raiz).</p>
+
+  <p>O <code>/tdd</code> da v1.1 não prescreve passos: é <strong>referência</strong> — o que é um bom teste, onde os testes vivem (seams), os anti-padrões e as regras do loop. Quem executa é o <code>/implement</code>, consultando essa referência.</p>
+
+  <div class="loop-compare">
+    <div class="loop-card">
+      <div class="loop-head old">v1.0 — o loop de 3 fases (Lição 5)</div>
+      <div class="loop-body">
+        <div class="loop-steps">
+          <div class="loop-step ls-red">RED — teste que falha</div>
+          <div class="loop-step ls-green">GREEN — mínimo para passar</div>
+          <div class="loop-step ls-refactor">REFACTOR — limpar sem quebrar</div>
+        </div>
+        <div class="loop-note">O refactor era a 3ª fase de cada ciclo, dentro da sessão de implementação.</div>
+      </div>
+    </div>
+    <div class="loop-card">
+      <div class="loop-head new">v1.1 — loop red→green + review</div>
+      <div class="loop-body">
+        <div class="loop-steps">
+          <div class="loop-step ls-red">RED — teste que falha</div>
+          <div class="loop-step ls-green">GREEN — mínimo para passar</div>
+          <div class="loop-step ls-out">↻ próximo teste (refactor fora do loop)</div>
+          <div class="loop-step ls-review">REVIEW — /code-review encontra os refactors</div>
+        </div>
+        <div class="loop-note">"Refactoring is not part of the loop. It belongs to the review stage." A sessão de implementação fica focada; a limpeza tem etapa própria.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">Por que tirar o refactor do loop?</div>
+    <p>Para <strong>não sobrecarregar a sessão de implementação</strong> com preocupações de refactoring. O agente que está fazendo red→green mantém o foco em comportamento; o <code>/code-review</code> — com contexto fresco e um vocabulário próprio para isso (os smells) — encontra as limpezas depois. Mesma disciplina, casas separadas. Note o paralelo com o wayfinder: a v1.1 inteira aponta na direção de <em>sessões focadas com contexto fresco</em>.</p>
+  </div>
+
+  <p>Duas regras da referência que merecem destaque:</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Seams pré-acordados, sem exceção:</strong> <em>"nenhum teste é escrito num seam não confirmado."</em> Antes de qualquer teste, os seams são anotados e confirmados — no fluxo da pipeline, isso já veio da spec (Testing Decisions);</li>
+    <li><strong>Teste tautológico</strong> — anti-padrão agora formalizado: a asserção que recomputa o valor esperado do mesmo jeito que o código (<code>expect(add(a, b)).toBe(a + b)</code>) passa <em>por construção</em> e nunca pode discordar do código. O valor esperado precisa vir de uma fonte independente: um literal conhecido, um exemplo trabalhado, a spec.</li>
+  </ul>
+
+  <!-- ─── CODE REVIEW ─── -->
+  <h2>O /code-review e os Smells de Fowler</h2>
+
+  <p>O <code>/code-review</code> revisa o diff em <strong>dois eixos, cada um num subagente paralelo</strong> (para um não poluir o contexto do outro):</p>
+
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Standards</strong> — o código segue os padrões documentados do repo (<code>CODING_STANDARDS.md</code>, <code>CONTRIBUTING.md</code>)?</li>
+    <li><strong>Spec</strong> — o código implementa fielmente a issue/spec de origem? Detecta o que falta, o que sobrou (scope creep) e o que parece implementado mas está errado.</li>
+  </ul>
+
+  <p>Os dois relatórios <strong>nunca são mesclados nem re-ranqueados</strong> — código pode passar num eixo e falhar no outro (perfeito nos padrões, mas implementou a coisa errada; ou exatamente o que a issue pediu, quebrando as convenções). Separar impede que um eixo mascare o outro.</p>
+
+  <h3>A novidade: o baseline de smells</h3>
+
+  <p>Relendo o <em>Refactoring</em> de Martin Fowler, Matt percebeu que o agente <strong>já conhece os code smells profundamente</strong> — estão no treinamento. Basta invocar a ideia pelo nome: descreva os smells e o agente responde <em>"sim, encontrei message chains, preciso removê-las"</em>. Ele testou por duas semanas: <em>"escandalosamente útil"</em> — e custa ~10 linhas de orientação na skill.</p>
+
+  <p>O eixo Standards agora carrega sempre esse baseline (cap. 3 do <em>Refactoring</em>), mesmo quando o repo não documenta nada. Duas regras o governam: <strong>o repo prevalece</strong> (um padrão documentado que endossa algo suprime o smell) e <strong>é sempre julgamento</strong> ("possível Feature Envy"), nunca violação dura — e pula o que o tooling já garante.</p>
+
+  <div class="smell-grid">
+    <div class="smell-card"><span class="smell-name">Mysterious Name</span>Nome que não revela o que faz. <span class="smell-fix">→ renomeie; se não vier nome honesto, o design está turvo.</span></div>
+    <div class="smell-card"><span class="smell-name">Duplicated Code</span>A mesma forma lógica em mais de um lugar. <span class="smell-fix">→ extraia a forma compartilhada.</span></div>
+    <div class="smell-card"><span class="smell-name">Feature Envy</span>Método que mexe mais nos dados alheios que nos próprios. <span class="smell-fix">→ mova o método para junto dos dados.</span></div>
+    <div class="smell-card"><span class="smell-name">Data Clumps</span>Os mesmos campos sempre viajando juntos. <span class="smell-fix">→ agrupe num tipo próprio.</span></div>
+    <div class="smell-card"><span class="smell-name">Primitive Obsession</span>Primitivo no lugar de um conceito de domínio. <span class="smell-fix">→ dê ao conceito um tipo pequeno.</span></div>
+    <div class="smell-card"><span class="smell-name">Repeated Switches</span>O mesmo switch/if sobre o mesmo tipo, repetido. <span class="smell-fix">→ polimorfismo ou um mapa compartilhado.</span></div>
+    <div class="smell-card"><span class="smell-name">Shotgun Surgery</span>Uma mudança lógica espalhada por muitos arquivos. <span class="smell-fix">→ junte o que muda junto.</span></div>
+    <div class="smell-card"><span class="smell-name">Divergent Change</span>Um módulo editado por motivos não relacionados. <span class="smell-fix">→ separe: um motivo por módulo.</span></div>
+    <div class="smell-card"><span class="smell-name">Speculative Generality</span>Abstração para necessidades que a spec não tem. <span class="smell-fix">→ delete; inline até surgir necessidade real.</span></div>
+    <div class="smell-card"><span class="smell-name">Message Chains</span>Navegação longa a.b().c().d(). <span class="smell-fix">→ esconda o caminho atrás de um método.</span></div>
+    <div class="smell-card"><span class="smell-name">Middle Man</span>Classe/função que só delega adiante. <span class="smell-fix">→ corte; chame o alvo direto.</span></div>
+    <div class="smell-card"><span class="smell-name">Refused Bequest</span>Subclasse que ignora quase tudo que herda. <span class="smell-fix">→ troque herança por composição.</span></div>
+  </div>
+
+  <div class="callout warning">
+    <div class="callout-title">Nesta máquina, você já tem isso — sob o nome antigo</div>
+    <p>A skill local <code>/review</code> instalada aqui já contém o texto v1.1 completo (dois eixos + baseline de smells) — só o nome ficou para trás: a v1.1 oficial chama <code>/code-review</code>. Na migração é só renomear. As Lições 4 e 5 mencionam o <code>/review</code>; leia como <code>/code-review</code> daqui em diante.</p>
+  </div>
+
+  <!-- ─── IMPLEMENT ─── -->
+  <h2>O /implement: o Endpoint Simples do Fluxo</h2>
+
+  <p>Matt quase não criou essa skill, de tão simples — mas as pessoas perguntavam "qual é o fluxo?", e o fluxo precisava de um ponto final claro. O texto oficial inteiro cabe em cinco linhas:</p>
+
+  <div style="background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1rem 1.25rem; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8rem; line-height: 1.9; margin: 1.25rem 0;">
+    Implemente o trabalho descrito na spec ou nos tickets.<br>
+    Use /tdd onde possível, nos seams pré-acordados.<br>
+    Typecheck regularmente; arquivos de teste individuais regularmente;<br>
+    a suíte completa uma vez ao final.<br>
+    Ao terminar, use /code-review para revisar. Commite no branch atual.
+  </div>
+
+  <p>O resto vem dos <em>priors</em> do agente e do que o seu <code>agents.md</code>/<code>CLAUDE.md</code> ensina. Nossa versão local acrescenta a disciplina de tracker — <strong>uma issue, um branch, um PR</strong> (<code>Closes #N</code>) e o claim antes de começar — que a v1.1 não tem e o time deve manter.</p>
+
+  <!-- ─── SMELL GAME ─── -->
+  <h2>Exercício: Nomeie o Smell</h2>
+
+  <p>Para cada trecho vindo de um diff do projeto de auditoria, escolha o smell do baseline que o revisor apontaria.</p>
+
+  <div class="classifier">
+    <div class="sm-header">Detector de smells — como o eixo Standards vê o diff</div>
+    <div class="sm-body">
+      <div class="sm-progress" id="sm-progress">1 de 6</div>
+      <div class="sm-code" id="sm-code"></div>
+      <div class="sm-chips" id="sm-chips"></div>
+      <div class="sm-feedback" id="sm-feedback"></div>
+      <div class="sm-score" id="sm-score"></div>
+    </div>
+  </div>
+
+  <!-- ─── MIGRATION ─── -->
+  <h2>Guia de Migração do Time — Consolidado</h2>
+
+  <p>Fechando o capítulo: o mapa completo do que fazer para levar nosso ambiente (v1.0 + customizações de 2026-07-04) para a v1.1.</p>
+
+  <table class="mig-table">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>O que fazer</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>npx skills add mattpocock/skills</code></td>
+        <td>Instalar as skills novas; depois <strong>remover manualmente</strong> <code>/to-prd</code>, <code>/to-issues</code> e o <code>/review</code> antigo (renomear para <code>/code-review</code>)</td>
+        <td class="mig-action adopt">Adotar</td>
+      </tr>
+      <tr>
+        <td>Novas: <code>/wayfinder</code>, <code>/research</code></td>
+        <td>Instalar e experimentar — wayfinder no próximo planejamento grande (especialmente front-end)</td>
+        <td class="mig-action adopt">Adotar</td>
+      </tr>
+      <tr>
+        <td>Grilling: Coverage (3 categorias) + Closing (resumo de fechamento)</td>
+        <td>Customização nossa — reaplicar por cima do texto v1.1 (que traz o gate e fatos/decisões)</td>
+        <td class="mig-action port">Portar</td>
+      </tr>
+      <tr>
+        <td>Gate do <code>prd-reviewer</code> após o <code>/to-spec</code></td>
+        <td>Customização nossa — o agente revisor passa a validar <em>specs</em>; atualizar vocabulário (PRD→spec)</td>
+        <td class="mig-action port">Portar</td>
+      </tr>
+      <tr>
+        <td>HITL/AFK por fatia + prova de DDL + spec-pai fora da fila</td>
+        <td>Customizações nossas do <code>/to-issues</code> — reaplicar no <code>/to-tickets</code></td>
+        <td class="mig-action port">Portar</td>
+      </tr>
+      <tr>
+        <td>Disciplina do <code>/implement</code>: claim + 1 issue/1 branch/1 PR</td>
+        <td>Customização nossa — reaplicar por cima do texto v1.1</td>
+        <td class="mig-action port">Portar</td>
+      </tr>
+      <tr>
+        <td>Modo AFK do <code>/tdd</code> + caminho de volta TDD→PRD</td>
+        <td>A v1.1 resolve o AFK na raiz (referência, sem confirmações). O caminho de volta (comentar na spec quando uma decisão cai) continua sendo nosso</td>
+        <td class="mig-action port">Portar parcial</td>
+      </tr>
+      <tr>
+        <td>Refactor como 4ª fase do ciclo TDD (Lição 5)</td>
+        <td>Substituído: refactor agora acontece no <code>/code-review</code>. Atualizar o hábito do time</td>
+        <td class="mig-action drop">Aposentar</td>
+      </tr>
+      <tr>
+        <td>Vocabulário: PRD → spec, issues → tickets</td>
+        <td>Atualizar processos, documentos e conversas do time. As Lições 1–12 permanecem como registro da v1.0</td>
+        <td class="mig-action adopt">Adotar</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="callout-title">A regra que já era nossa continua valendo</div>
+    <p>Do programa de melhorias de 2026-07-04: <em>novas mudanças de processo devem nascer de dor observada, não de análise especulativa</em>. A migração para a v1.1 passa nesse teste — cada item acima corrige uma dor que o changelog documenta ou preserva uma que nós documentamos. Migre, rode uma feature real com a cadeia nova, e só então ajuste o resto.</p>
+  </div>
+
+  <!-- ─── QUIZ ─── -->
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Última lição do capítulo v1.1 — questões que cruzam as anteriores.</div>
+
+    <!-- Q1 -->
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Para onde foi o refactor na v1.1, e por quê?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. O refactor não foi eliminado — mudou de etapa.">
+          Foi eliminado: com testes bons, o código não precisa de refactor
+        </button>
+        <button class="option"
+          data-wrong="Não. O /implement executa red→green e chama o /code-review — o refactor acontece na revisão, não antes do primeiro teste.">
+          Para o início do ciclo: refatora-se antes de escrever o primeiro teste
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O refactor saiu do loop red→green e virou responsabilidade da fase de code review — que tem contexto fresco e o vocabulário dos smells. A sessão de implementação fica focada em comportamento.">
+          Para a fase de code review — a sessão de implementação fica focada, e a limpeza tem etapa própria com contexto fresco
+        </button>
+        <button class="option"
+          data-wrong="Não. O /prototype é código descartável para responder perguntas de design — não tem relação com refactor.">
+          Para o /prototype, que agora produz a versão refatorada do código
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="question" data-correct="0">
+      <p class="question-text">2. O que é um teste <em>tautológico</em>?</p>
+      <div class="options">
+        <button class="option"
+          data-explanation="✓ Correto! Se a asserção recomputa o esperado do mesmo jeito que o código (expect(add(a,b)).toBe(a+b)), o teste passa por construção — nunca pode discordar do código. O valor esperado deve vir de fonte independente: literal conhecido, exemplo trabalhado, a spec.">
+          Um teste cuja asserção recomputa o valor esperado do mesmo jeito que o código — passa por construção e não verifica nada
+        </button>
+        <button class="option"
+          data-wrong="Não. Testar através da interface pública é o correto — tautológico é sobre a origem do valor esperado.">
+          Um teste que usa a interface pública em vez de verificar o estado interno
+        </button>
+        <button class="option"
+          data-wrong="Não. Repetir o mesmo teste em suites diferentes é duplicação, não tautologia.">
+          Um teste duplicado em mais de uma suíte de testes
+        </button>
+        <button class="option"
+          data-wrong="Não. Um teste que sempre falha é um teste quebrado — o tautológico é o oposto: sempre passa.">
+          Um teste que falha em toda execução por depender de estado externo
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="question" data-correct="1">
+      <p class="question-text">3. Como funciona o baseline de smells no eixo Standards do <code>/code-review</code>?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. Os smells são sempre julgamento ('possível Feature Envy') — nunca violações duras que bloqueiam.">
+          Cada smell encontrado bloqueia o merge até ser corrigido
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! O agente já conhece os smells do treinamento — a skill só invoca a ideia (~10 linhas). O baseline vale mesmo sem docs no repo, mas um padrão documentado do repo sempre prevalece, cada achado é julgamento, e o que o tooling já garante é pulado.">
+          O agente já conhece os smells do treino; a skill os invoca pelo nome — repo documentado prevalece, tudo é julgamento, tooling enforced é pulado
+        </button>
+        <button class="option"
+          data-wrong="Não. O baseline existe justamente para quando o repo não documenta nada — não depende de configuração.">
+          O baseline só é ativado se o repo tiver um arquivo SMELLS.md configurando os limites
+        </button>
+        <button class="option"
+          data-wrong="Não. Os smells ficam no eixo Standards; o eixo Spec valida contra os requisitos da issue de origem.">
+          Os smells são verificados pelo eixo Spec, comparando o código com a especificação
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="question" data-correct="3">
+      <p class="question-text">4. Na migração do nosso ambiente para a v1.1, qual item pode ser <em>aposentado</em> porque a v1.1 o resolve na raiz?</p>
+      <div class="options">
+        <button class="option"
+          data-wrong="Não. A prova de DDL é customização nossa que a v1.1 não tem — precisa ser portada para o /to-tickets.">
+          A prova de execução de DDL contra banco descartável
+        </button>
+        <button class="option"
+          data-wrong="Não. O gate do prd-reviewer é nosso e continua valendo — só muda o vocabulário (valida specs em vez de PRDs).">
+          O gate do prd-reviewer entre a spec e os tickets
+        </button>
+        <button class="option"
+          data-wrong="Não. A classificação HITL/AFK por fatia é nossa — a v1.1 aplica ready-for-agent a tudo, então portamos a nossa regra.">
+          A classificação HITL/AFK por fatia no fatiamento
+        </button>
+        <button class="option"
+          data-explanation="✓ Correto! Nosso 'modo AFK do /tdd' era um remendo para a skill antiga que pedia confirmação em cada passo. A v1.1 reescreveu o /tdd como referência sem confirmações — o problema morre na raiz. (O caminho de volta TDD→spec continua sendo nosso e é portado.)">
+          O "modo AFK do /tdd" — a v1.1 tornou a skill referência pura, sem confirmações passo a passo
+        </button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="score-bar"></div>
+  </section>
+
+  <!-- ─── FOOTER ─── -->
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md" target="_blank">tdd/SKILL.md (v1.1)</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md" target="_blank">code-review/SKILL.md</a>
+      ·
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md" target="_blank">implement/SKILL.md</a>
+      · cópias locais em <a href="../reference/skills-v1.1/" target="_blank">reference/skills-v1.1/</a>
+    </p>
+    <p style="margin-top: 0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0016-wayfinder-mapa-planos-grandes.html">← Lição 16: /wayfinder</a>
+      · <a href="./0013-v11-o-novo-fluxo-oficial.html">Revisar: Lição 13, o novo fluxo →</a>
+      · <a href="../index.html">Índice do curso</a>
+    </p>
+    <div class="teacher-nudge">
+      Capítulo v1.1 completo. Quer executar a migração de verdade? Peça ao agente o passo a passo sobre esta máquina — instalar as novas, renomear, portar as customizações da tabela acima — e rode a próxima feature real com o fluxo novo.
+    </div>
+  </footer>
+
+</div>
+
+<script src="../assets/quiz.js"></script>
+<script>
+// ─── Smell matcher ──────────────────────────────────────────────────────
+const smells = [
+  {
+    code: 'def proc(d, t):\n    # compara valores da nota com o ERP\n    ...',
+    correct: 'Mysterious Name',
+    explanation: 'Mysterious Name: proc, d e t não revelam nada. Se nenhum nome honesto aparece (comparar_imposto(nota, tipo_imposto)?), o design está turvo.'
+  },
+  {
+    code: 'auditar(no_processo, cd_sigla, vl_processo)\nexportar(no_processo, cd_sigla, vl_processo)\nlogar(no_processo, cd_sigla, vl_processo)',
+    correct: 'Data Clumps',
+    explanation: 'Data Clumps: os mesmos três campos viajam sempre juntos — um tipo querendo nascer (ImpostoProcesso). Agrupe e passe o tipo.'
+  },
+  {
+    code: 'status = "D"  # e em 14 lugares:\nif status == "D": ...\n# CNPJ como str, valor como float,\n# status como letra solta',
+    correct: 'Primitive Obsession',
+    explanation: 'Primitive Obsession: "D" é uma letra fazendo o papel de um conceito de domínio (StatusCampo.DIVERGENTE). Dê ao conceito um tipo pequeno.'
+  },
+  {
+    code: 'valor = nota.parcela().imposto()\n         .config().formato().casas()',
+    correct: 'Message Chains',
+    explanation: 'Message Chains: o caller navega cinco objetos para chegar ao que quer. Esconda a caminhada atrás de um método no primeiro objeto (nota.casas_decimais()).'
+  },
+  {
+    code: 'class AuditoriaHelper:\n    def comparar(self, n, e):\n        return self.comparador.comparar(n, e)\n    def exportar(self, r):\n        return self.exporter.exportar(r)',
+    correct: 'Middle Man',
+    explanation: 'Middle Man: a classe só delega adiante. Corte o intermediário e chame comparador/exporter direto.'
+  },
+  {
+    code: 'def exportar(fmt, plugins=None,\n             hooks=None, strategy=None):\n    # spec pede só Excel; plugins,\n    # hooks e strategy: nunca usados',
+    correct: 'Speculative Generality',
+    explanation: 'Speculative Generality: abstração para necessidades que a spec não tem. Delete; inline de volta até uma necessidade real aparecer.'
+  },
+];
+
+const smellOptions = ['Mysterious Name', 'Data Clumps', 'Primitive Obsession', 'Message Chains', 'Middle Man', 'Speculative Generality'];
+let sm_i = 0, sm_correct = 0;
+
+function renderSmell() {
+  if (sm_i >= smells.length) {
+    document.getElementById('sm-code').textContent = '';
+    document.getElementById('sm-chips').innerHTML = '';
+    document.getElementById('sm-progress').textContent = '';
+    const s = document.getElementById('sm-score');
+    s.style.display = 'block';
+    const pct = Math.round(sm_correct / smells.length * 100);
+    s.textContent = `${sm_correct}/${smells.length} corretos (${pct}%). ${pct === 100 ? 'Perfeito — você fala a língua do baseline.' : 'Releia o grid de smells acima — nomear é o que ativa o conhecimento do agente (e o seu).'}`;
+    return;
+  }
+  const item = smells[sm_i];
+  document.getElementById('sm-progress').textContent = `${sm_i + 1} de ${smells.length}`;
+  document.getElementById('sm-code').textContent = item.code;
+  document.getElementById('sm-feedback').textContent = '';
+
+  const chips = document.getElementById('sm-chips');
+  chips.innerHTML = '';
+  smellOptions.forEach(name => {
+    const c = document.createElement('div');
+    c.className = 'sm-chip';
+    c.textContent = name;
+    c.addEventListener('click', () => {
+      const isCorrect = name === item.correct;
+      if (isCorrect) { c.classList.add('correct'); sm_correct++; }
+      else {
+        c.classList.add('wrong');
+        chips.querySelectorAll('.sm-chip').forEach(ch => { if (ch.textContent === item.correct) ch.classList.add('reveal'); });
+      }
+      chips.querySelectorAll('.sm-chip').forEach(ch => {
+        if (!ch.classList.contains('correct') && !ch.classList.contains('wrong') && !ch.classList.contains('reveal'))
+          ch.style.pointerEvents = 'none';
+      });
+      const fb = document.getElementById('sm-feedback');
+      fb.textContent = (isCorrect ? '✓ ' : '✗ ') + item.explanation;
+      fb.style.color = isCorrect ? 'var(--success)' : 'var(--error)';
+      setTimeout(() => { sm_i++; renderSmell(); }, 2600);
+    });
+    chips.appendChild(c);
+  });
+}
+
+renderSmell();
+</script>
+</body>
+</html>

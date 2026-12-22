@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 21 — /retro e a Migração para a v1.3</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/chapter.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 21 · Capítulo v1.3</span>
+    <h1>/retro e a Migração para a v1.3</h1>
+    <p class="lesson-subtitle">Consertar o ambiente do agente — não o código — e o mapa do que fazer com o que está instalado na nossa máquina.</p>
+  </header>
+
+  <h2>/retro: a ideia central</h2>
+
+  <p>Um erro que o agente repete <strong>não</strong> vira uma linha no <code>AGENTS.md</code>. Vira um <em>check que falha</em>. O <code>/retro</code> lê o registro de uma sessão (a atual, por padrão; ou uma que você apontar nos logs), acha os momentos em que o agente penou e propõe <strong>candidatos</strong> a mudança no ambiente, do mais grave ao menos grave. Ele só propõe: nada muda até você escolher. É <em>user-invoked</em>.</p>
+
+  <div class="callout">
+    <div class="callout-title">Por que não um arquivo de regras?</div>
+    <p>Uma linha no <code>CLAUDE.md</code> carrega em <em>toda</em> sessão, dilui o peso de todo o resto e envelhece com o código. Um check, ao contrário, <em>pode falhar</em>; uma frase não pode. Por isso o <code>AGENTS.md</code> deve ser quase só <strong>navigation pointers</strong> — e por isso "o seu <code>AGENTS.md</code> fica mais curto com o tempo".</p>
+  </div>
+
+  <h2>Para onde vai cada achado</h2>
+
+  <table class="mig-table">
+    <thead><tr><th>O que deu errado na sessão</th><th>Conserto</th></tr></thead>
+    <tbody>
+      <tr><td>Demorou para achar um arquivo ou fato</td><td><strong>Navigation pointer</strong> a partir de um arquivo que o agente já lê</td></tr>
+      <tr><td>Cometeu um erro que uma ferramenta pegaria</td><td><strong>Check automático</strong>: lint, tipo, teste, pre-commit, CI. Repo sem nenhum guardrail é um achado em si</td></tr>
+      <tr><td>O revisor deixou passar um erro de julgamento</td><td>Regra em <code>CODING_STANDARDS.md</code> (lido na <em>revisão</em>)</td></tr>
+      <tr><td><code>AGENTS.md</code>/<code>CLAUDE.md</code> está grande</td><td>Mover a orientação para standards ou checks</td></tr>
+      <tr><td>Chamada de ferramenta cara demais</td><td>Enxugar ou trocar a ferramenta (CLI, MCP)</td></tr>
+      <tr><td>Instruções que não mudam o comportamento</td><td>Apagar os <strong>no-ops</strong></td></tr>
+      <tr><td>Faltou uma informação que o agente não alcançava</td><td>Ampliar o acesso: logs do dev server em arquivo, leitura em serviços de terceiros</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>A distinção que decide tudo:</strong> antes de escrever uma regra, o <code>/retro</code> classifica a violação. <em>Mecânica</em> (API proibida, formato de import, local de arquivo) → check determinístico, ponto final; ele prefere construir o check a escrever a regra. <em>Julgamento</em> (consistência entre arquivos, "combina com o estilo ao redor") → <code>CODING_STANDARDS.md</code>.</p>
+
+  <h3>Quem impõe os padrões: o revisor, não o implementador</h3>
+
+  <p>O agente que implementa tem a maior <em>pressão de contexto</em> (explora, escreve, depura). O revisor recebe só o diff. Logo a regra nova mora onde há espaço para aplicá-la: a revisão — que é o <code>/code-review</code> da <a href="./0017-tdd-code-review-v11-migracao.html">Lição 17</a>.</p>
+
+  <h3>Limites declarados pela própria documentação</h3>
+  <ul style="margin-left:1.5rem; margin-bottom:1.2rem;">
+    <li><strong>Conselho genérico:</strong> a crítica mais forte é que, no fim do trabalho, a IA esquece o sofrimento do meio e inventa conselhos genéricos para preencher as categorias. Descarte qualquer candidato que você não consiga ligar a um <em>momento específico</em> da sessão.</li>
+    <li><strong>Só acumula regras?</strong> Ele pode apagar prosa (no-ops, orientação mal alocada), mas <em>não audita</em> as regras de lint que ele mesmo propôs mês passado. Podar checks é com você: regra que dispara em código bom é sinal para remover.</li>
+    <li><strong>Não é um sistema de memória.</strong> Não guarda o que aconteceu; muda o ambiente para o erro não poder acontecer.</li>
+  </ul>
+
+  <h3>O que o vídeo acrescenta</h3>
+  <ul style="margin-left:1.5rem; margin-bottom:1.2rem;">
+    <li><strong>Origem:</strong> Matt percebeu que fazia muita coisa manualmente nos próprios repositórios (enxugar <code>AGENTS.md</code>, lint, navegação, eficiência de tokens) e pedia o mesmo ao usuário; o <code>/retro</code> empacota isso.</li>
+    <li><strong>O agente não reclama:</strong> citando um post de outro dev, os agentes esbarram em problemas que passam despercebidos porque, por persistência, a feature sai de um jeito ou de outro. Outro agente olhando para trás vê o que o primeiro escondeu.</li>
+    <li><strong>Não automatize:</strong> todo mundo quer, mas um loop automático faz o agente achar falsos positivos sem parar, tentar "consertá-los" e levar o repo para um lugar errado. A skill é <em>human-in-the-loop</em> de propósito.</li>
+    <li><strong>Rode numa amostra, de tempos em tempos:</strong> nas últimas sessões, ou numa que deu errado ou parecia estranha. Ele diz que a eficiência de tokens e a qualidade subiram "massivamente" rodando com regularidade.</li>
+    <li><strong>Achados reais da demonstração:</strong> uma ação pública irreversível (um release) executada sem perguntar; um script de checagem existente que <em>nenhum</em> CI rodava (sugestão: pipeline de CI); perda de contexto entre compactações (sugestão: mover instruções repetidas para uma skill); uma CLI própria que gastava tokens. O achado que a skill pôs como mais grave, ele julgou pouco importante (um release se refaz): a ordem de severidade é rascunho, como a documentação já avisava.</li>
+  </ul>
+
+  <p>A frase do e-mail para tentar: <code>/retro read my last 10 coding agent sessions and find ways to make my repo easier to navigate</code>.</p>
+
+  <h2 id="migracao">Migração: o mapa para a nossa máquina</h2>
+
+  <div class="callout warning">
+    <div class="callout-title">Estado de partida</div>
+    <p>A migração v1.1 <strong>ainda não foi executada</strong> aqui (ver Lição 17). Então este é o delta v1.0 → v1.3 combinado. Nada abaixo foi rodado: é um plano para você aprovar. Os nomes das skills instaladas vêm de <code>~/.claude/skills</code>.</p>
+  </div>
+
+  <table class="mig-table">
+    <thead><tr><th>Item</th><th>O que fazer</th><th>Ação</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Skills novas: <code>to-spec</code>, <code>to-tickets</code>, <code>code-review</code>, <code>wayfinder</code>, <code>implement-spec</code>, <code>pr</code>, <code>retro</code>, <code>writing-for-agents</code></td>
+        <td><code>npx skills add mattpocock/skills</code>, ou o plugin do Claude Code. Pelo plugin as skills viram somente-leitura</td>
+        <td class="mig-action adopt">Adotar</td>
+      </tr>
+      <tr>
+        <td><code>to-prd</code>, <code>to-issues</code>, <code>review</code>, <code>writing-great-skills</code></td>
+        <td>Remover à mão depois de instalar as novas — o instalador não faz isso e duplicatas geram comportamento ambíguo</td>
+        <td class="mig-action retire">Aposentar</td>
+      </tr>
+      <tr>
+        <td><code>resolving-merge-conflicts</code></td>
+        <td>Removida do repo sem substituta</td>
+        <td class="mig-action retire">Aposentar</td>
+      </tr>
+      <tr>
+        <td><code>ubiquitous-language</code>, <code>design-an-interface</code>, <code>qa</code>, <code>request-refactor-plan</code></td>
+        <td>Absorvidas por <code>domain-modeling</code>, <code>codebase-design</code>, <code>triage</code>/<code>to-tickets</code>, <code>to-spec</code>/<code>improve-codebase-architecture</code>. Conferir se já estão instaladas antes de apagar</td>
+        <td class="mig-action retire">Aposentar</td>
+      </tr>
+      <tr>
+        <td><code>edit-article</code>, <code>obsidian-vault</code></td>
+        <td>Eram pessoais do Matt (a segunda aponta para o vault dele). Se você as usa, mantenha como skills <em>suas</em>, fora do repo oficial</td>
+        <td class="mig-action check">Decidir</td>
+      </tr>
+      <tr>
+        <td><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> em cada projeto</td>
+        <td><code>git mv</code> para <code>GLOSSARY.md</code> / <code>GLOSSARY-MAP.md</code>; também atualizar referências em <code>CLAUDE.md</code> e docs</td>
+        <td class="mig-action port">Renomear</td>
+      </tr>
+      <tr>
+        <td>Nossas customizações: gate <code>prd-reviewer</code>, prova de DDL, HITL/AFK por fatia, 1 PR por fatia, modo AFK do <code>/tdd</code>, <code>/implement</code> local</td>
+        <td>Reaplicar por cima do texto novo. Gate e DDL ficam <em>fora</em> do <code>/implement-spec</code> oficial; a prova de DDL encaixa no campo <strong>Door</strong> do <code>/pr</code>. Com o plugin read-only, customizar exige copiar a skill para um nível local que a sobreponha</td>
+        <td class="mig-action port">Portar</td>
+      </tr>
+      <tr>
+        <td>Cursos e docs do time que citam <code>/to-prd</code>, <code>/grill-me</code> etc.</td>
+        <td>Lições 1–12 ficam como registro histórico. Para o time, apresentar com o fluxo novo (Lições 13 e 18) e usar a Lição 21 como roteiro de migração</td>
+        <td class="mig-action check">Comunicar</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>O <code>/retro</code> também é um bom <strong>primeiro experimento</strong>: é de baixo risco (só propõe) e dá retorno imediato num repo real do time. Já o <code>/implement-spec</code> merece começar numa feature pequena com um grafo de 3–4 tickets, para medir o custo do review final antes de confiar numa spec grande.</p>
+
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <div class="question" data-correct="1">
+      <p class="question-text">1. O agente sempre esquece de usar um tipo de import específico. Qual o conserto preferido do <code>/retro</code>?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Uma linha no AGENTS.md carrega em toda sessão e pesa contra o resto.">Adicionar uma linha lembrando isso no AGENTS.md</button>
+        <button class="option" data-explanation="✓ Correto! É uma violação mecânica (formato de import): ganha um check determinístico — regra de lint, hook ou CI —, que pode falhar, ao contrário de uma frase.">Criar uma regra de lint que falha quando o import estiver errado</button>
+        <button class="option" data-wrong="Não. CODING_STANDARDS.md é para julgamento, não para padrões mecânicos.">Escrever a regra de import no arquivo CODING_STANDARDS.md</button>
+        <button class="option" data-wrong="Não. O /retro não é um sistema de memória; não guarda lembretes.">Salvar uma memória persistente para o agente consultar</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="3">
+      <p class="question-text">2. Por que a regra de padrão vai para a revisão, e não para o implementador?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O implementador consegue seguir regras; o problema é o espaço no contexto.">O implementador não consegue ler arquivos de regras</button>
+        <button class="option" data-wrong="Não. Não há razão de custo de licença envolvida.">A revisão roda num modelo mais barato que a implementação</button>
+        <button class="option" data-wrong="Não. O revisor não é humano; é um agente.">O revisor é sempre uma pessoa e o implementador não</button>
+        <button class="option" data-explanation="✓ Correto! O implementador tem a maior pressão de contexto (explora, escreve, depura). O revisor recebe só o diff e tem espaço para aplicar padrões.">O implementador já tem muita pressão de contexto; o revisor só recebe o diff</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">3. Um candidato do <code>/retro</code> soa razoável, mas você não acha de onde ele veio na sessão. O que fazer?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! É o risco de conselho genérico. Todo candidato deve apontar para um momento específico da sessão; sem isso, descarte.">Descartar: não está ligado a um momento específico da sessão</button>
+        <button class="option" data-wrong="Não. Sem origem rastreável, é provável conselho genérico para preencher categoria.">Aplicar: a ordem de severidade já garante que ele é válido</button>
+        <button class="option" data-wrong="Não. Rodar de novo só aumenta o volume de candidatos genéricos.">Rodar o /retro de novo até aparecer uma justificativa</button>
+        <button class="option" data-wrong="Não. Isso só espalha um conselho não rastreável pelo ambiente.">Copiar para o CLAUDE.md por segurança, sem avaliar</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">4. Por que o Matt recomenda <em>não</em> automatizar o <code>/retro</code> num loop?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! Sem humano julgando, o agente acumula falsos positivos e tenta consertá-los continuamente, levando o repo e o agente para uma trajetória indesejada.">O agente passaria a gerar falsos positivos e a tentar consertá-los sem parar</button>
+        <button class="option" data-wrong="Não. O motivo não é custo de licença, e sim o ciclo de falsos positivos.">A skill só roda uma vez por mês por limitação do plugin do Claude</button>
+        <button class="option" data-wrong="Não. Ler logs é exatamente o que ela faz; o risco é outro.">O agente não consegue ler os logs de sessões anteriores sozinho</button>
+        <button class="option" data-wrong="Não. A skill é user-invoked, mas o motivo da recomendação é a qualidade dos achados.">Os checks gerados nunca funcionam em integração contínua</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="2">
+      <p class="question-text">5. O que acontece com seu <code>CONTEXT.md</code> e com a skill <code>resolving-merge-conflicts</code> na v1.3?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O arquivo precisa ser renomeado; a skill foi removida, não renomeada.">Ambos são renomeados sozinhos pelo instalador das skills</button>
+        <button class="option" data-wrong="Não. As skills só procuram GLOSSARY.md; manter o nome antigo as deixa cegas.">Ambos continuam funcionando sem nenhuma mudança nossa</button>
+        <button class="option" data-explanation="✓ Correto! Renomeie com git mv para GLOSSARY.md; a skill de merge foi removida sem substituta — o agente resolve conflitos sem skill dedicada.">O arquivo vira GLOSSARY.md via git mv; a skill é removida</button>
+        <button class="option" data-wrong="Não. O arquivo não é apagado e a skill não foi trocada por outra.">O arquivo é apagado e a skill é trocada pelo /retro</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+    <div class="score-bar"></div>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/skills/engineering/retro/SKILL.md" target="_blank">retro/SKILL.md</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/retro.md" target="_blank">docs/retro.md</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank">CHANGELOG.md</a>
+      · cópias locais: <a href="../reference/skills-v1.3/retro.md">SKILL</a>, <a href="../reference/skills-v1.3/doc-retro.md">docs</a>
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0020-pr-resumo-visual-merge-danger.html">← Lição 20</a>
+      · <a href="./0018-v13-a-metade-final-do-fluxo.html">Revisar: Lição 18</a>
+      · <a href="../index.html">Índice do curso</a>
+    </p>
+    <div class="teacher-nudge">Capítulo v1.3 completo. Quer executar a migração? Peça ao agente para rodar o plano da tabela passo a passo nesta máquina, com sua aprovação em cada etapa, ou para fazer um <code>/retro</code> nas últimas sessões do repo do time.</div>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

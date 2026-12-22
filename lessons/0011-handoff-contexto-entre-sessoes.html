@@ -260,6 +260,11 @@
 
   <p>A primeira versão de um handoff parece completa mas captura ~50% do contexto load-bearing. Há quatro categorias que somem silenciosamente:</p>
 
+  <div class="callout" style="margin-bottom: 1.2rem;">
+    <div class="callout-title">Nota: o grill agora captura as duas primeiras por padrão</div>
+    <p>Desde a atualização da skill <code>grilling</code>, toda sessão de grill termina com um <strong>resumo de fechamento confirmado</strong> — decisões, alternativas rejeitadas (com motivo) e constraints que surgiram no meio da conversa. Se o grill foi encerrado corretamente, o handoff pode referenciar esse resumo em vez de reconstruir essas categorias do zero. As duas últimas (sutilezas de decisão e estado em progresso) continuam sendo responsabilidade do <code>/handoff</code>.</p>
+  </div>
+
   <div class="lost-grid">
     <div class="lost-card">
       <div class="lost-head">Alternativas rejeitadas</div>
@@ -300,7 +305,7 @@
         Em tarefas AFK interrompidas: qual teste estava escrito, qual hipótese estava sendo testada, qual arquivo foi editado por último.
         <div class="lost-example">
           issue #52 — RED escrito<br>
-          testando H2 do /diagnose<br>
+          testando H2 do /diagnosing-bugs<br>
           (sessão caiu → contexto zero)
         </div>
       </div>
@@ -446,7 +451,7 @@
         <button class="option" data-wrong="Não. O teste não produz perguntas para o usuário — produz seções a preencher antes de o handoff ser finalizado.">
           Gerar uma lista de perguntas para o dev responder antes de começar a próxima sessão
         </button>
-        <button class="option" data-explanation="✓ Correto! Qualquer gap identificado pelo teste é incorporado ao handoff antes de finalizar. É o /grill aplicado ao próprio documento — garante que o handoff sobrevive ao contexto zero de um agente fresco.">
+        <button class="option" data-explanation="✓ Correto! Qualquer gap identificado pelo teste é incorporado ao handoff antes de finalizar. É o grill aplicado ao próprio documento — garante que o handoff sobrevive ao contexto zero de um agente fresco.">
           Detectar contexto load-bearing ausente e incorporá-lo ao handoff antes de finalizar
         </button>
       </div>
@@ -488,7 +493,7 @@
     </p>
     <p style="margin-top: 0.75rem;">
       <strong>Navegação:</strong>
-      <a href="./0010-diagnose-debugging-estruturado.html">← Lição 10: /diagnose</a>
+      <a href="./0010-diagnose-debugging-estruturado.html">← Lição 10: /diagnosing-bugs</a>
       · <a href="../reference/pipeline-cheatsheet.html">Cheat sheet completo →</a>
     </p>
     <div class="teacher-nudge">

@@ -272,7 +272,7 @@
       <div class="filter-question">É uma feature pequena (&lt; 4h) com escopo bem definido e sem dependências externas?</div>
       <div class="filter-arrow">Sim →</div>
       <div class="filter-result fr-medium">
-        <span class="fr-label">/grill + /tdd</span>
+        <span class="fr-label">/grill-me + /tdd</span>
         Um grill rápido (3–4 perguntas) clarifica edge cases. Sem PRD formal — as decisões ficam nas mensagens do commit.
       </div>
     </div>
@@ -359,6 +359,8 @@
   </ol>
 
   <p>Depois das 3 respostas, ela gera o <code>SKILL.md</code> pronto para instalar.</p>
+
+  <p style="font-size: 0.82rem; color: #92400e;">⚠ <code>/write-a-skill</code> é do repositório original e <strong>não está instalada neste ambiente</strong>. Na prática, o mesmo resultado se obtém pedindo ao agente: descreva as 3 respostas acima e peça o <code>SKILL.md</code> — ou instale a skill do <code>mattpocock/skills</code>.</p>
 
   <div class="callout">
     <div class="callout-title">Por que customizar em vez de usar as skills padrão?</div>
@@ -465,7 +467,7 @@ Liste campos com Status incorreto como correções numeradas" oninput="updatePre
           Só <code>/tdd</code> — escreva testes do comportamento atual antes de renomear
         </button>
         <button class="option" data-wrong="Não. Um grill de 3–4 perguntas seria overhead para uma renomeação sem decisão de design.">
-          <code>/grill</code> + <code>/tdd</code> — um grill rápido para clarificar edge cases
+          <code>/grill-me</code> + <code>/tdd</code> — um grill rápido para clarificar edge cases
         </button>
         <button class="option" data-wrong="Não. Pipeline completa para renomeação seria burocracia — o investimento upfront não se paga.">
           Pipeline completa — qualquer mudança no código pode ter consequências imprevistas

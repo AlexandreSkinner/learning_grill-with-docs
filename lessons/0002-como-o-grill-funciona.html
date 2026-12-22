@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lição 2 — Como o /grill Funciona por Dentro</title>
+  <title>Lição 2 — Como o /grill-me Funciona por Dentro</title>
   <link rel="stylesheet" href="../assets/style.css">
   <style>
     /* ─── Simulator styles ─── */
@@ -107,7 +107,7 @@
 
   <header class="lesson-header">
     <span class="lesson-number">Lição 02 · O Grill</span>
-    <h1>Como o <code>/grill</code> Funciona por Dentro</h1>
+    <h1>Como o <code>/grill-me</code> Funciona por Dentro</h1>
     <p class="lesson-subtitle">A anatomia da interrogação — o que o agente pergunta, como responder, e o que você ganha no final.</p>
   </header>
 
@@ -205,8 +205,14 @@
     <p>Se você se pega dizendo "isso a gente decide depois" para mais de uma pergunta, o grilling está funcionando: ele está expondo decisões que você estava evitando. <strong>Resista ao impulso de pular.</strong></p>
   </div>
 
-  <h3>Encerre quando o agente parar de perguntar</h3>
-  <p>O grilling termina quando o agente confirma que a árvore de decisão está resolvida. Esse é o momento de invocar <code>/to-prd</code> para converter a conversa em documento.</p>
+  <h3>Encerre quando o agente parar de perguntar — e confira o resumo final</h3>
+  <p>O grilling termina quando o agente confirma que a árvore de decisão está resolvida. Nesse momento ele apresenta um <strong>resumo de fechamento</strong> para você confirmar, com três blocos:</p>
+  <ul style="margin-left: 1.5rem; margin-bottom: 1.2rem;">
+    <li><strong>Decisões tomadas</strong> — lista numerada</li>
+    <li><strong>Alternativas rejeitadas</strong> — cada uma com o motivo (sem esse registro, a próxima sessão vai sugerir de novo exatamente o que já foi descartado)</li>
+    <li><strong>Constraints que surgiram no meio da conversa</strong> — os "exceto quando..." que não cabem em bullets limpos</li>
+  </ul>
+  <p>Esse resumo é a matéria-prima do <code>/to-prd</code> — invoque-o em seguida. Se a sessão cair antes disso, é o resumo que sobrevive (e é o que o <code>/handoff</code> da Lição 11 vai aproveitar).</p>
 
   <!-- ─── ADRs ─── -->
   <h2>ADRs: O que o <code>/grill-with-docs</code> Documenta</h2>

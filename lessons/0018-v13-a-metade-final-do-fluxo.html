@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lição 18 — Skills v1.3: A Metade Final do Fluxo</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/chapter.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 18 · Capítulo v1.3</span>
+    <h1>Skills v1.3: A Metade Final do Fluxo</h1>
+    <p class="lesson-subtitle">Três skills novas fecham o ciclo — construir, entregar para revisão humana, aprender com a sessão — e a atualização traz mudanças que quebram o que já temos instalado.</p>
+  </header>
+
+  <div class="version-banner">
+    <span class="vb-tag">Capítulo v1.3 · Lições 18–21</span>
+    <div class="vb-title">Este capítulo vem depois do v1.1 (Lições 13–17) — e não reescreve nada.</div>
+    <div class="vb-sub">Entre a v1.1 e a v1.3 houve também a v1.2. Aqui cobrimos as três versões acumuladas, porque o <code>CHANGELOG</code> oficial as lista juntas e algumas mudanças da v1.2 <em>contradizem</em> o que a Lição 14 ensinou.</div>
+  </div>
+
+  <h2>O que Matt anunciou</h2>
+
+  <p>O e-mail resume: a <strong>primeira metade</strong> do fluxo (<code>/grill-with-docs</code> → <code>/to-spec</code> → <code>/to-tickets</code>) termina com uma spec e um conjunto de tickets. As três skills novas <strong>continuam dali</strong>:</p>
+
+  <div class="flow-compare">
+    <span class="flow-label old">v1.1 — onde o capítulo anterior terminou</span>
+    <div class="flow-row">
+      <div class="flow-box old">/grill-with-docs</div><span class="flow-arrow">→</span>
+      <div class="flow-box old">/to-spec</div><span class="flow-arrow">→</span>
+      <div class="flow-box old">/to-tickets</div><span class="flow-arrow">→</span>
+      <div class="flow-box old">/implement</div><span class="flow-arrow">→</span>
+      <div class="flow-box old">/code-review</div>
+    </div>
+    <span class="flow-label new">v1.3 — o fluxo com a metade final</span>
+    <div class="flow-row">
+      <div class="flow-box new">/to-tickets</div><span class="flow-arrow">→</span>
+      <div class="flow-box fresh">/implement-spec</div><span class="flow-arrow">→</span>
+      <div class="flow-box new">/code-review</div><span class="flow-arrow">→</span>
+      <div class="flow-box fresh">/pr</div><span class="flow-arrow">→</span>
+      <div class="flow-box fresh">/retro</div>
+    </div>
+  </div>
+
+  <div class="card-grid">
+    <div class="card"><strong>/implement-spec</strong>Constrói a spec inteira numa execução: tickets como grafo de tarefas, um subagente por ticket livre, cada um no seu worktree, tudo numa <em>integration branch</em>. <a href="./0019-implement-spec-grafo-de-tarefas.html">Lição 19 →</a></div>
+    <div class="card"><strong>/pr</strong>O corpo do PR vira uma figura (árvore de chamadas, diff-sketch, diagrama), com evidência antes/depois e um veredito de <em>merge danger</em>. <a href="./0020-pr-resumo-visual-merge-danger.html">Lição 20 →</a></div>
+    <div class="card"><strong>/retro</strong>Olha para trás numa sessão e conserta o <em>ambiente</em> do agente, não o código. O <code>AGENTS.md</code> encolhe com o tempo. <a href="./0021-retro-e-migracao-v13.html">Lição 21 →</a></div>
+    <div class="card"><strong>Migração</strong>Renomeação de glossário, skill removida, skills antigas aposentadas — e o que fazer com as nossas customizações. <a href="./0021-retro-e-migracao-v13.html#migracao">Lição 21 →</a></div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">O que é novo de verdade?</div>
+    <p>As três já existiam como rascunhos em <code>in-progress/</code>. A v1.3.0 as <strong>graduou</strong> para o bucket Engineering: agora entram no plugin do Claude Code, ganham página de docs e são roteadas pelo <code>/ask-matt</code>. O comportamento também foi endurecido (ex.: o <code>/implement-spec</code> passou a parar na branch em vez de exigir um PR no GitHub).</p>
+  </div>
+
+  <h2>O que quebra: implicações para quem já usa a pipeline</h2>
+
+  <p>A parte menos glamourosa — e a que o time vai sentir primeiro. Todas as linhas abaixo vêm do <a href="../reference/skills-v1.3/changelog.md">CHANGELOG</a> (cópia local).</p>
+
+  <table class="mig-table">
+    <thead><tr><th>Mudança</th><th>Implicação para nós</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>CONTEXT.md</code> / <code>CONTEXT-MAP.md</code> → <strong><code>GLOSSARY.md</code> / <code>GLOSSARY-MAP.md</code></strong> (v1.3.0)</td>
+        <td>As skills <em>só procuram o nome novo</em>. Quem não renomear perde o glossário silenciosamente. Motivo, segundo o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">changelog oficial</a>: <code>CONTEXT.md</code> era "vago demais" e não levava o agente a carregar o arquivo nos momentos certos. No vídeo, Matt explica que o nome vinha do "bounded context" do DDD (Eric Evans), que ele abandonou como vocabulário; o arquivo foi encolhendo até ser <em>só um glossário</em>. <strong>Não há outra mudança de comportamento</strong>: é só o nome do arquivo, mas muitas skills dependem de achar o <code>GLOSSARY.md</code> para falar a linguagem do domínio. Resposta oficial: <code>git mv CONTEXT.md GLOSSARY.md</code> e <code>git mv CONTEXT-MAP.md GLOSSARY-MAP.md</code>. A <a href="./0007-setup-e-context-md.html">Lição 7</a> ensina o nome antigo — de propósito, como registro histórico.</td>
+      </tr>
+      <tr>
+        <td><code>/resolving-merge-conflicts</code> <strong>removida</strong>, sem substituta</td>
+        <td>Existe na nossa máquina. O agente resolve conflitos sem skill dedicada; aposentar.</td>
+      </tr>
+      <tr>
+        <td><code>grilling</code>: de <em>uma pergunta por vez</em> para <strong>rodadas</strong> (v1.2)</td>
+        <td>Contradiz a <a href="./0014-grilling-v11-fatos-decisoes-gate.html">Lição 14</a>. O agente mapeia a árvore de decisões e pergunta toda a <em>frontier</em> (tudo cujos pré-requisitos já foram resolvidos) numa rodada numerada: as mesmas 13 perguntas caem em ~3 rodadas. Fatos que o ambiente responde vão para subagentes em background.</td>
+      </tr>
+      <tr>
+        <td>Skills <strong>removidas do repo</strong> (v1.2): <code>ubiquitous-language</code>, <code>design-an-interface</code>, <code>qa</code>, <code>request-refactor-plan</code>, <code>edit-article</code>, <code>obsidian-vault</code></td>
+        <td>Todas estão instaladas aqui. Cada uma foi absorvida: → <code>/domain-modeling</code>, <code>/codebase-design</code> (traz o "design it twice"), <code>/triage</code> + <code>/to-tickets</code>, <code>/to-spec</code> + <code>/improve-codebase-architecture</code>. As duas pessoais nunca foram para ninguém.</td>
+      </tr>
+      <tr>
+        <td><code>writing-great-skills</code> → <code>writing-for-agents</code> (v1.2, <em>breaking</em>)</td>
+        <td>O <code>/retro</code> carrega <code>writing-for-agents</code> como primeiro passo — então ele passa a ser dependência real.</td>
+      </tr>
+      <tr>
+        <td>Skills agora se chamam por <strong>"Call the Skill tool with …"</strong>, não por <code>/nome</code> em prosa</td>
+        <td>Só vale para skills <em>model-invoked</em>. Skills de usuário (<code>/retro</code>, <code>/implement-spec</code>) <strong>não podem ser chamadas por outra skill</strong> — são comandos que você digita. Isso explica por que o <code>/implement-spec</code> chama <code>tdd</code> e <code>code-review</code> pela Skill tool, mas ninguém chama o <code>/retro</code> por você.</td>
+      </tr>
+      <tr>
+        <td><code>/prototype</code> (v1.2): demo = <strong>um HTML único</strong>; protótipo vira fonte primária em branch <code>prototype/&lt;nome&gt;</code></td>
+        <td>Complementa a <a href="./0016-wayfinder-mapa-planos-grandes.html">Lição 16</a>: "descartável" agora não significa apagado.</td>
+      </tr>
+      <tr>
+        <td>Correção de YAML nas descrições de <code>to-spec</code>, <code>code-review</code>, <code>setup-matt-pocock-skills</code>, <code>writing-fragments</code>, <code>writing-shape</code> e <code>wait-what</code> (v1.3)</td>
+        <td>Dois-pontos sem aspas deixavam o front matter inválido e o <code>skills.sh</code> <em>pulava</em> as seis na instalação. Se você instalou antes e alguma delas não apareceu, reinstale: não era erro seu.</td>
+      </tr>
+      <tr>
+        <td>Plugin nativo do Claude Code (v1.2) e metadados Codex</td>
+        <td>Dá para assinar o conjunto como bundle gerenciado e somente-leitura, em vez de copiar arquivos editáveis. Para o time: atualização vira "atualizar o plugin" — mas as customizações locais não sobrevivem num bundle read-only (ver Lição 21).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="callout-title">Fontes deste capítulo</div>
+    <p>Quatro fontes concordam entre si: o <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">artigo de changelog</a>, o <a href="https://www.youtube.com/watch?v=BsJGo1wFTvQ" target="_blank">vídeo</a> de 14 minutos, o <code>CHANGELOG.md</code> do repositório e os <code>SKILL.md</code>/docs (cópias locais em <a href="../reference/skills-v1.3/">reference/skills-v1.3/</a>). Do vídeo usei a <a href="../reference/skills-v1.3/video-transcricao-auto.txt">transcrição automática</a> do YouTube, sem revisão, então só o que o texto sustenta está nas lições; imagens e demonstrações na tela ficaram de fora.</p>
+  </div>
+
+  <h2>Por que isso importa para o time</h2>
+
+  <p>A v1.1 mudou <em>como planejar</em>. A v1.3 muda <em>quem faz o trabalho de coordenar</em>: antes, <strong>você</strong> era o despachante (uma sessão por ticket, limpando contexto entre elas); agora um orquestrador faz isso. O preço, dito na própria documentação: você deixa de ler o trabalho de cada ticket conforme ele chega e passa a revisar a integration branch no fim. Por isso o <code>/pr</code> existe — sem um resumo que se lê em segundos, o gargalo se move para o revisor humano — e por isso o <code>/retro</code> existe — para que o erro de um run não se repita no próximo.</p>
+
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <div class="question" data-correct="2">
+      <p class="question-text">1. O que acontece se você não renomear o <code>CONTEXT.md</code> do seu projeto?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Não há erro: as skills simplesmente não procuram mais o nome antigo.">As skills mostram um erro claro e param antes de começar</button>
+        <button class="option" data-wrong="Não. Não existe fallback para o nome antigo.">As skills leem os dois nomes e juntam o conteúdo dos dois</button>
+        <button class="option" data-explanation="✓ Correto! A busca passou a ser só por GLOSSARY.md. Sem o git mv, o glossário fica invisível para as skills e ninguém é avisado.">As skills ignoram o arquivo e seguem sem o seu glossário</button>
+        <button class="option" data-wrong="Não. Nada é renomeado automaticamente — a instrução oficial é fazer o git mv à mão.">O instalador renomeia o arquivo sozinho na próxima atualização</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">2. Por que nenhuma skill consegue chamar o <code>/retro</code> por você?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! É user-invoked: uma skill chamando outra pela Skill tool só funciona com skills model-invoked. O /retro é um comando que você decide digitar.">Ela é invocada só pelo usuário e a Skill tool não alcança esse tipo</button>
+        <button class="option" data-wrong="Não. O problema não é dependência circular; é o tipo de invocação.">Ela depende do code-review, que depende dela, formando um ciclo</button>
+        <button class="option" data-wrong="Não. Ela funciona em qualquer harness; a restrição é de invocação.">Ela só funciona dentro do plugin nativo do Claude Code</button>
+        <button class="option" data-wrong="Não. O texto da skill não proíbe isso; é uma regra do repositório sobre tipos de skill.">Ela precisa ler logs de sessão, que o agente não consegue acessar</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="3">
+      <p class="question-text">3. Qual mudança da v1.2 contradiz o que a Lição 14 ensinou?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O gate de confirmação continua valendo.">O gate de confirmação antes de implementar foi removido</button>
+        <button class="option" data-wrong="Não. A separação entre fatos e decisões continua.">Fatos e decisões voltaram a ser tratados como a mesma coisa</button>
+        <button class="option" data-wrong="Não. O grilling continua sendo a porta de entrada.">O grilling deixou de fazer parte do fluxo principal do Matt</button>
+        <button class="option" data-explanation="✓ Correto! Grilling agora funciona em rodadas: pergunta toda a frontier de uma vez, recalcula e repete — ~3 rodadas em vez de 13 perguntas isoladas.">O grilling passou a perguntar em rodadas, e não mais uma a uma</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+    <div class="score-bar"></div>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>
+      <strong>Fontes primárias:</strong>
+      <a href="https://www.aihero.dev/skills-changelog-v13-implement-spec-pr-retro-and-glossary-md" target="_blank">Changelog v1.3 (aihero.dev)</a>
+      · <a href="https://github.com/mattpocock/skills/blob/main/CHANGELOG.md" target="_blank">CHANGELOG.md (v1.1 → v1.3.1)</a>
+      · <a href="https://github.com/mattpocock/skills" target="_blank">mattpocock/skills</a>
+      · cópias locais em <a href="../reference/skills-v1.3/">reference/skills-v1.3/</a>
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0017-tdd-code-review-v11-migracao.html">← Lição 17: v1.1 e migração</a>
+      · <a href="./0019-implement-spec-grafo-de-tarefas.html">Próxima: Lição 19, /implement-spec →</a>
+      · <a href="../index.html">Índice do curso</a>
+    </p>
+    <div class="teacher-nudge">Ficou algo confuso — por exemplo, o que muda no <em>seu</em> repo com o GLOSSARY.md? Pergunte ao agente: ele é o seu professor e pode checar o repo do time com você.</div>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
