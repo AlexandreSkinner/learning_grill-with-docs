@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anexo da Lição 19 — Script ou Orquestrador?</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="../assets/chapter.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="lesson-header">
+    <span class="lesson-number">Lição 19 · Anexo</span>
+    <h1>Script ou Orquestrador: Quem Decide o Próximo Ticket?</h1>
+    <p class="lesson-subtitle">Os tickets já dizem o que depende do quê. Falta alguém aplicar esse plano durante a execução: um código ou um LLM.</p>
+  </header>
+
+  <p>A <a href="./0019-implement-spec-grafo-de-tarefas.html#escada">escada de orquestração</a> da Lição 19 tem três degraus: manual, loop determinístico e <code>/implement-spec</code>. Os dois últimos parecem fazer a mesma coisa. Ao final deste anexo, você saberá explicar a diferença e escolher entre eles.</p>
+
+  <h2>Comece por uma analogia</h2>
+
+  <p>Pense em um cruzamento. Os carros precisam passar na ordem certa, e há duas formas de organizar isso:</p>
+
+  <div class="card-grid">
+    <div class="card"><strong>Semáforo = script</strong>Segue uma regra fixa. Faz sempre a mesma coisa e custa pouco, mas não sabe lidar com uma situação que ninguém programou.</div>
+    <div class="card"><strong>Guarda = orquestrador</strong>Observa e decide. Adapta-se a um imprevisto, mas custa mais e pode se enganar.</div>
+  </div>
+
+  <p>Os carros são os <strong>agentes que implementam os tickets</strong>, e são iguais nos dois casos. Só muda quem controla o cruzamento.</p>
+
+  <h2>O mesmo trabalho, dos dois jeitos</h2>
+
+  <p>Vamos usar quatro tickets em todo o anexo. O #1 libera o #2 e o #3, e o #4 precisa dos dois:</p>
+
+<div class="diagram">#1 ──┬── #2 ──┐
+     └── #3 ──┴── #4</div>
+
+  <h3>Com um loop determinístico</h3>
+
+  <p>Um script chama o <code>/implement</code> uma vez por ticket. Cada chamada é um processo novo, com contexto limpo:</p>
+
+<div class="diagram">for t in 1 2 3 4; do
+  # O label permite que um agente pegue?
+  if ! gh issue view "$t" --json labels --jq '.labels[].name' \
+      | grep -qx ready-for-agent; then
+    echo "#$t espera um humano"; exit 0
+  fi
+
+  claude -p "/implement #$t" || exit 1             # aqui trabalha o LLM
+  npm test || { echo "Parou no #$t"; exit 1; }     # aqui decide o código
+done</div>
+
+  <p>O <code>for</code>, o <code>if</code> e o <code>exit</code> não gastam tokens nem interpretam nada. Se os testes falham, o script para. <strong>Sempre.</strong></p>
+
+  <div class="callout warning">
+    <div class="callout-title">É um esboço didático</div>
+    <p>Um script real ainda precisa de <a href="https://code.claude.com/docs/en/headless" target="_blank">permissões configuradas</a> (no modo <code>-p</code> não há ninguém para aprovar comandos), retomada após uma parada e, se quiser paralelismo, worktrees e merges. É esse trabalho que Matt chama de "complicado".</p>
+    <p>Atenção também à versão da skill. O <code>/implement</code> oficial commita na branch atual, e é isso que o esboço pressupõe. O <strong>nosso</strong> <code>/implement</code> local cria uma branch e um PR por issue. Com ele, o script precisa garantir que o código do #1 já esteja na base do #2.</p>
+  </div>
+
+  <h3>Com o <code>/implement-spec</code></h3>
+
+  <p>Você digita um comando, e um agente raciocina a cada etapa:</p>
+
+<div class="diagram">Li a spec e os tickets          → só o #1 está livre
+Subagente concluiu o #1, merge  → agora #2 e #3 estão livres
+Disparo os dois em paralelo     → o #3 teve um problema: o que faço?</div>
+
+  <p>As regras são instruções em Markdown. O modelo costuma segui-las, mas nada o <strong>obriga</strong>.</p>
+
+  <div class="callout">
+    <div class="callout-title">Confusão comum</div>
+    <p>O script <strong>não executa</strong> o <code>/implement-spec</code>. São alternativas: ou o script chama <code>/implement</code> várias vezes, ou você chama <code>/implement-spec</code> uma vez.</p>
+  </div>
+
+  <h2>"Mas a ordem já não está nas issues?"</h2>
+
+  <p>É uma ótima pergunta, e a resposta é: <strong>o plano está, a execução não</strong>. Cada issue traz três informações com papéis diferentes:</p>
+
+  <table class="mig-table">
+    <thead><tr><th>Na issue</th><th>Pergunta que responde</th><th>Exemplo</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Número</strong></td><td>Qual é este ticket? É só um identificador.</td><td>#4</td></tr>
+      <tr><td><strong>"Blocked by"</strong></td><td>O que precisa terminar antes? É isto que define a sequência.</td><td>Bloqueado por #2 e #3</td></tr>
+      <tr><td><strong>Label</strong></td><td>Quem pode pegar?</td><td><code>ready-for-agent</code> (AFK) ou <code>ready-for-human</code> (HITL)</td></tr>
+    </tbody>
+  </table>
+
+  <p>O número <em>parece</em> ser a ordem porque os tickets são publicados com os bloqueadores primeiro. Seguir 1, 2, 3, 4 funciona, mas esconde que o #2 e o #3 podem rodar juntos.</p>
+
+  <p>Durante o run, alguém ainda precisa responder: <em>"o #2 e o #3 já entraram na branch? Posso soltar o #4?"</em> A regra é a mesma nas duas abordagens. O script a aplica com um <code>if</code>, e o orquestrador, lendo e interpretando.</p>
+
+  <h2>O que muda na prática</h2>
+
+  <table class="mig-table">
+    <thead><tr><th></th><th>Script</th><th>Orquestrador</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Aplicar o plano</strong></td><td>Código: mesmo estado, mesma decisão</td><td>LLM: quase sempre acerta, mas pode esquecer um merge</td></tr>
+      <tr><td><strong>Custo de coordenar</strong></td><td>Zero tokens</td><td>Tokens a cada decisão</td></tr>
+      <tr><td><strong>Contexto de quem coordena</strong></td><td>Não existe, então não degrada</td><td>Cresce ao longo do run</td></tr>
+      <tr><td><strong>Imprevisto</strong></td><td>Só trata o que foi programado</td><td>Pode se adaptar, ou decidir mal</td></tr>
+      <tr><td><strong>Limites ("rode uma vez")</strong></td><td>Garantidos pelo código</td><td>São um pedido: há relato de ~4h em loop de review e correção</td></tr>
+      <tr><td><strong>Preparação</strong></td><td>Você programa e refina</td><td>Quase nenhuma, com os tickets prontos</td></tr>
+    </tbody>
+  </table>
+
+  <p>Dois cuidados ao explicar isso para alguém:</p>
+
+  <ul style="margin:0 0 1.2rem 1.5rem;">
+    <li><strong>Paralelismo não é a diferença essencial.</strong> Um script também pode rodar tickets em paralelo. A skill só já traz essa receita pronta.</li>
+    <li><strong>Determinístico é o loop, não o resultado.</strong> O código que o agente escreve em cada ticket varia nos dois casos.</li>
+  </ul>
+
+  <h2>Quando um agente pode pegar um ticket?</h2>
+
+  <p>Quando <strong>duas condições</strong> são verdadeiras: os bloqueadores terminaram <strong>e</strong> o label permite.</p>
+
+  <p>No simulador, o #3 é <code>ready-for-human</code>. Antes de clicar, tente prever: <strong>quais tickets o agente conclui sozinho, e onde o run para?</strong></p>
+
+  <div class="frontier-sim" data-title="Azul: o agente pega · Amarelo: espera um humano"
+    data-tickets='[
+      {"id":"#1","title":"ready-for-agent","deps":[]},
+      {"id":"#2","title":"ready-for-agent","deps":["#1"]},
+      {"id":"#3","title":"ready-for-human","deps":["#1"],"human":true},
+      {"id":"#4","title":"ready-for-agent","deps":["#2","#3"]}
+    ]'></div>
+
+  <details style="margin-bottom:1.5rem;">
+    <summary style="cursor:pointer;"><strong>Ver a resposta</strong></summary>
+    <p style="margin-top:0.75rem;">O agente conclui o #1 e o #2 e para. O #3 espera por causa do <strong>label</strong>. O #4 espera por causa da <strong>dependência</strong>, mesmo sendo <code>ready-for-agent</code>. Quando uma pessoa conclui o #3, o #4 fica livre.</p>
+    <p><strong>Dica de planejamento:</strong> se a equipe resolver o #1 e o #3 antes do run, o agente faz o #2 e o #4 sem parar. Sempre que possível, antecipe os tickets HITL.</p>
+  </details>
+
+  <div class="callout warning">
+    <div class="callout-title">O label só vale se alguém o verificar</div>
+    <p>O <a href="../reference/skills-v1.3/implement-spec.md">SKILL.md do <code>/implement-spec</code></a> não menciona <code>ready-for-human</code>: ele manda implementar todos os tickets. Como o nosso <code>/to-issues</code> gera os dois tipos, acrescente ao pedido:</p>
+    <p><em>"Não implemente tickets <code>ready-for-human</code>. Pare e me avise, e não inicie os que dependem deles."</em></p>
+    <p>Isso ainda é uma instrução, não uma trava. No script, o <code>if</code> é a trava.</p>
+  </div>
+
+  <h2>Qual escolher?</h2>
+
+  <table class="mig-table">
+    <thead><tr><th>Situação</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Mudança pequena ou poucos tickets</td><td><code>/implement</code>, manualmente</td></tr>
+      <tr><td>Vários tickets, nenhum script pronto, você por perto</td><td><code>/implement-spec</code></td></tr>
+      <tr><td>Fluxo repetido e estável, rodando sem supervisão</td><td>Loop determinístico</td></tr>
+    </tbody>
+  </table>
+
+  <p>Para trabalho realmente AFK, a <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/implement-spec.md" target="_blank">documentação da skill</a> prefere o loop determinístico: mais rápido, barato e confiável, "porque nenhum agente toma as decisões de orquestração".</p>
+
+  <p>Um caminho natural é começar pelo <code>/implement-spec</code>, observar quais decisões se repetem sempre iguais e passá-las, aos poucos, para um script.</p>
+
+  <div class="callout">
+    <div class="callout-title">Para contar ao time em 30 segundos</div>
+    <p>"Os tickets já trazem o plano: o que bloqueia o quê e quem pode pegar. No script, um código aplica esse plano, sempre do mesmo jeito. No <code>/implement-spec</code>, um LLM o aplica: é fácil de começar, mas pode errar. Quem escreve o código, nos dois casos, é um agente."</p>
+  </div>
+
+  <section class="quiz">
+    <div class="quiz-title">Pratique: Recuperação Ativa</div>
+    <div class="quiz-subtitle">Responda sem reler o conteúdo acima.</div>
+
+    <div class="question" data-correct="2">
+      <p class="question-text">1. Qual é a diferença essencial entre as duas abordagens?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. Um script também pode rodar tickets em paralelo.">Se os tickets rodam em paralelo</button>
+        <button class="option" data-wrong="Não. Nos dois casos é um agente que escreve o código.">Se um agente escreve o código</button>
+        <button class="option" data-explanation="✓ Correto! No script, um código aplica o plano. No /implement-spec, um LLM o interpreta.">Se um código aplica o plano</button>
+        <button class="option" data-wrong="Não. Nos dois casos cada ticket começa com contexto limpo.">Se o contexto começa limpo</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="1">
+      <p class="question-text">2. O que define a sequência em que os tickets podem ser executados?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O número só identifica a issue, embora costume coincidir com uma ordem válida.">O número de cada issue</button>
+        <button class="option" data-explanation="✓ Correto! As dependências definem a sequência, e também revelam o que pode rodar em paralelo.">O "Blocked by" da issue</button>
+        <button class="option" data-wrong="Não. O label diz quem pode pegar, não quando.">O label de cada issue</button>
+        <button class="option" data-wrong="Não. A data de criação não expressa dependência.">A data de cada issue</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="3">
+      <p class="question-text">3. O #4 é <code>ready-for-agent</code>, mas depende do #3, que é <code>ready-for-human</code> e está aberto. O que acontece com o #4?</p>
+      <div class="options">
+        <button class="option" data-wrong="Não. O label permite, mas o bloqueador ainda não terminou.">Começa, pois o label permite</button>
+        <button class="option" data-wrong="Não. O label do #4 não muda por causa do #3.">Vira tarefa de um humano</button>
+        <button class="option" data-wrong="Não. O #2 não basta: o #4 também depende do #3.">Começa logo após o #2</button>
+        <button class="option" data-explanation="✓ Correto! São duas condições: bloqueadores prontos e label que permita. Falta a primeira.">Espera a conclusão do #3</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="question" data-correct="0">
+      <p class="question-text">4. O que é realmente determinístico em um loop determinístico?</p>
+      <div class="options">
+        <button class="option" data-explanation="✓ Correto! Só a coordenação é determinística. O trabalho do agente dentro de cada ticket continua variando.">A coordenação dos tickets</button>
+        <button class="option" data-wrong="Não. O agente pode escrever um código diferente a cada execução.">O código de cada ticket</button>
+        <button class="option" data-wrong="Não. O tempo depende do trabalho do agente.">O tempo de cada ticket</button>
+        <button class="option" data-wrong="Não. Os tokens gastos pelo agente variam.">O custo de cada ticket</button>
+      </div>
+      <div class="feedback"></div>
+    </div>
+    <div class="score-bar"></div>
+  </section>
+
+  <h2>Para discutir em equipe</h2>
+
+  <p>São 3h da manhã, e ninguém está acompanhando. O #2 termina com os testes quebrados, e o #4 depende dele. <strong>O que acontece em cada abordagem, e em qual vocês confiariam?</strong></p>
+
+  <details>
+    <summary style="cursor:pointer;"><strong>Pontos para conduzir a conversa</strong></summary>
+    <ul style="margin:0.75rem 0 1.2rem 1.5rem;">
+      <li><strong>Script:</strong> no nosso esboço, <code>npm test</code> falha e tudo para. É previsível, mas o #3, que não depende do #2, também fica sem ser avaliado.</li>
+      <li><strong>Orquestrador:</strong> pode pedir a correção e seguir com o que é independente. Também pode aceitar um "concluído" sem conferir e liberar o #4 cedo demais.</li>
+      <li><strong>Pergunta final:</strong> quais decisões do nosso fluxo são sempre iguais e, portanto, já poderiam virar código?</li>
+    </ul>
+  </details>
+
+  <footer class="lesson-footer">
+    <p>
+      <strong>Leitura recomendada:</strong>
+      <a href="https://github.com/mattpocock/skills/blob/main/docs/engineering/implement-spec.md" target="_blank">docs/implement-spec.md</a>, seção "Does this replace Sandcastle or an AFK script?" (<a href="../reference/skills-v1.3/doc-implement-spec.md">cópia local</a>)
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Outras fontes:</strong>
+      <a href="https://www.youtube.com/watch?v=BsJGo1wFTvQ" target="_blank">vídeo do Matt sobre a v1.3</a>
+      · <a href="https://code.claude.com/docs/en/headless" target="_blank">Claude Code em modo <code>-p</code></a>
+      · <a href="https://github.com/mattpocock/sandcastle" target="_blank">Sandcastle</a>
+    </p>
+    <p style="margin-top:0.75rem;">
+      <strong>Navegação:</strong>
+      <a href="./0019-implement-spec-grafo-de-tarefas.html">← Voltar à Lição 19</a>
+      · <a href="../index.html">Índice do curso</a>
+      · <a href="./0020-pr-resumo-visual-merge-danger.html">Próxima: Lição 20, /pr →</a>
+      · <a href="./0015-to-tickets-frontier-expand-contract.html">Revisar: frontier (Lição 15)</a>
+    </p>
+    <div class="teacher-nudge">Ficou alguma dúvida? Pergunte ao agente. Você também pode pedir que ele adapte o esboço do script aos tickets de um projeto do time.</div>
+  </footer>
+</div>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/frontier.js"></script>
+</body>
+</html>

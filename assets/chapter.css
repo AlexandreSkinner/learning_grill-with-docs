@@ -74,6 +74,8 @@
 .fs-ticket.blocked { opacity: 0.45; }
 .fs-ticket.ready { border-color: var(--accent); cursor: pointer; background: var(--accent-light); }
 .fs-ticket.ready:hover { background: #bfdbfe; }
+.fs-ticket.human { border-color: #d97706; background: var(--warning-bg); }
+.fs-ticket.human:hover { background: #fef08a; }
 .fs-ticket.merged { border-color: var(--success); background: #dcfce7; }
 .fs-status { font-size: 0.82rem; margin-top: 0.5rem; min-height: 2.4rem; }
 .fs-reset { margin-top: 0.5rem; font-size: 0.78rem; cursor: pointer; border: 1.5px solid var(--border);
